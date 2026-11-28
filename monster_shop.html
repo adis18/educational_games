@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monster Snack Shop — 2×2 to 9×9</title>
+  <style>
+    :root {
+      --bg-top: #1f1235;
+      --bg-bottom: #311d52;
+      --card: rgba(45, 28, 74, 0.94);
+      --card-border: #593b8a;
+      --text: #fff7fb;
+      --muted: #d2bfe8;
+      --accent: #ff9f43;
+      --accent-strong: #ff6b6b;
+      --good: #38d399;
+      --good-bg: rgba(56, 211, 153, 0.15);
+      --warn: #ffd166;
+      --warn-bg: rgba(255, 209, 102, 0.15);
+      --bad: #ff758f;
+      --bad-bg: rgba(255, 117, 143, 0.17);
+      --unseen: #453069;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      color: var(--text);
+      background: radial-gradient(circle at 80% 15%, #492878 0%, var(--bg-top) 48%, var(--bg-bottom) 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 720px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      padding: 24px 26px 28px;
+      backdrop-filter: blur(8px);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    header.topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.25rem;
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .star-pill {
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: rgba(255, 209, 102, 0.18);
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      color: var(--warn);
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    button, a.btn-link {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: transform 0.08s ease, background-color 0.15s ease, filter 0.15s ease;
+    }
+
+    button:active, a.btn-link:active {
+      transform: scale(0.97);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text);
+      padding: 8px 13px;
+      font-size: 0.9rem;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: #240e07;
+      padding: 14px 24px;
+      font-size: 1.08rem;
+      box-shadow: 0 8px 24px rgba(255, 159, 67, 0.3);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.11);
+      color: var(--text);
+      padding: 12px 18px;
+      font-size: 1rem;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-danger {
+      background: rgba(255, 117, 143, 0.18);
+      color: #ffd5de;
+      border: 1px solid rgba(255, 117, 143, 0.45);
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+
+    h1, h2, h3 {
+      margin: 0;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-top: 6px;
+      font-size: 0.98rem;
+      line-height: 1.45;
+    }
+
+    .summary-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .stat-card {
+      background: rgba(20, 10, 38, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px;
+      padding: 14px 12px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.7rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      margin-top: 5px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .c-good { color: var(--good); }
+    .c-warn { color: var(--warn); }
+    .c-accent { color: var(--accent); }
+
+    .panel {
+      background: rgba(20, 10, 38, 0.38);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      font-size: 0.88rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .segmented {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .seg-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 9px 14px;
+      font-size: 0.92rem;
+      border-radius: 10px;
+    }
+
+    .seg-btn.active {
+      background: rgba(255, 159, 67, 0.22);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .launch-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .launch-row .btn-primary {
+      flex: 1;
+      min-width: 210px;
+    }
+
+    /* Active Play */
+    .shift-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .shift-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .pill.retry-mode {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid rgba(255, 209, 102, 0.45);
+    }
+
+    .counter-stage {
+      background: rgba(20, 10, 38, 0.52);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      border-radius: 22px;
+      padding: 24px 20px 26px;
+      text-align: center;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .counter-stage.state-good {
+      border-color: var(--good);
+      background: var(--good-bg);
+    }
+
+    .counter-stage.state-bad {
+      border-color: var(--bad);
+      background: var(--bad-bg);
+    }
+
+    .monster-customer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .monster-avatar-wrap {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.25s ease;
+    }
+
+    .monster-avatar-wrap.bounce {
+      transform: translateY(-8px) scale(1.08);
+    }
+
+    .monster-hat {
+      font-size: 1.7rem;
+      line-height: 1;
+      margin-bottom: -8px;
+      z-index: 2;
+      min-height: 26px;
+    }
+
+    .monster-emoji {
+      font-size: 3.6rem;
+      line-height: 1.05;
+    }
+
+    .order-tags {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .vip-tag {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      background: rgba(255, 209, 102, 0.2);
+      color: var(--warn);
+      border: 1px solid rgba(255, 209, 102, 0.45);
+    }
+
+    .fact-tag {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--muted);
+    }
+
+    .speech-bubble {
+      margin: 12px auto 0;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      padding: 18px 16px;
+      max-width: 520px;
+    }
+
+    .monster-line {
+      font-size: 1rem;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .equation-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: clamp(2.1rem, 6.5vw, 3.2rem);
+      font-weight: 800;
+    }
+
+    .answer-input {
+      width: 124px;
+      font-family: inherit;
+      font-size: clamp(2rem, 6vw, 2.9rem);
+      font-weight: 800;
+      text-align: center;
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(255, 159, 67, 0.65);
+      border-radius: 16px;
+      padding: 6px 10px;
+      outline: none;
+    }
+
+    .answer-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(255, 159, 67, 0.24);
+    }
+
+    .snack-unit {
+      font-size: 1.15rem;
+      color: var(--warn);
+      font-weight: 800;
+    }
+
+    .submit-row {
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .feedback-area {
+      margin-top: 14px;
+      min-height: 54px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .feedback-msg {
+      font-size: 1.1rem;
+      font-weight: 800;
+    }
+
+    .feedback-hint {
+      font-size: 0.94rem;
+      color: var(--muted);
+      max-width: 440px;
+      line-height: 1.4;
+    }
+
+    /* Optional Touch Numpad */
+    .numpad {
+      margin: 16px auto 0;
+      max-width: 280px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .num-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      font-size: 1.35rem;
+      padding: 13px 0;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .num-btn.go {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: #240e07;
+    }
+
+    /* Hat Shop Grid */
+    .hat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .hat-card {
+      background: rgba(20, 10, 38, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 14px 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hat-card.equipped {
+      border-color: var(--good);
+      background: var(--good-bg);
+    }
+
+    .hat-icon {
+      font-size: 2.1rem;
+      line-height: 1.1;
+    }
+
+    .hat-name {
+      font-weight: 800;
+      font-size: 0.94rem;
+    }
+
+    /* Chips & Progress Grid */
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .fact-chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      background: var(--bad-bg);
+      color: #ffd5de;
+      border: 1px solid rgba(255, 117, 143, 0.35);
+    }
+
+    .fact-chip.learning {
+      background: var(--warn-bg);
+      color: #fff0c2;
+      border-color: rgba(255, 209, 102, 0.4);
+    }
+
+    .grid-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+
+    .mastery-grid {
+      display: grid;
+      grid-template-columns: 32px repeat(8, minmax(40px, 1fr));
+      gap: 4px;
+      min-width: 380px;
+    }
+
+    .grid-head {
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--muted);
+      padding: 6px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .grid-cell {
+      border-radius: 8px;
+      padding: 7px 2px;
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: var(--unseen);
+      color: #ebdefc;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      line-height: 1.15;
+    }
+
+    .grid-cell.mastered {
+      background: rgba(56, 211, 153, 0.24);
+      border-color: rgba(56, 211, 153, 0.6);
+      color: #cbffea;
+    }
+
+    .grid-cell.learning {
+      background: rgba(255, 209, 102, 0.22);
+      border-color: rgba(255, 209, 102, 0.55);
+      color: #fff2c6;
+    }
+
+    .grid-cell.weak {
+      background: rgba(255, 117, 143, 0.25);
+      border-color: rgba(255, 117, 143, 0.65);
+      color: #ffd5de;
+    }
+
+    .settings-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .settings-row:last-child {
+      border-bottom: none;
+    }
+
+    select {
+      background: rgba(20, 10, 38, 0.75);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 540px) {
+      .app {
+        padding: 18px 16px 22px;
+      }
+      .summary-cards {
+        gap: 8px;
+      }
+      .stat-value {
+        font-size: 1.4rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span style="font-size:1.5rem;">👾</span>
+        <span>Monster Snack Shop</span>
+      </div>
+      <div class="topbar-actions">
+        <span id="topbar-stars" class="star-pill">⭐ 0</span>
+        <a id="btn-all-games" class="btn-ghost btn-link" href="index.html">🎮 All Games</a>
+        <button id="btn-sound" class="btn-ghost" type="button">🔊 Sound On</button>
+        <button id="btn-open-progress" class="btn-ghost" type="button">📊 Progress &amp; Settings</button>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: SHOP HOME -->
+    <section id="screen-home">
+      <h1>Welcome to the Snack Counter!</h1>
+      <p class="subtitle">
+        Hungry monsters order snacks using multiplication. Type the exact answer to serve them—no timer, no rush!
+        <strong>Extra-Hungry VIP</strong> monsters bring facts you're still learning and tip <strong>+2 ⭐</strong>.
+      </p>
+
+      <div class="summary-cards">
+        <div class="stat-card">
+          <div id="stat-mastered" class="stat-value c-good">0</div>
+          <div class="stat-label">Remembered (of 64)</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-learning" class="stat-value c-warn">0</div>
+          <div class="stat-label">Working On</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-unseen" class="stat-value c-accent">64</div>
+          <div class="stat-label">Not Tried Yet</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Shift Settings</div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <div style="font-size:0.88rem; color:var(--muted); margin-bottom:6px; font-weight:700;">Practice Mode</div>
+            <div class="segmented" id="mode-selector">
+              <button type="button" class="seg-btn active" data-mode="smart">🧠 Smart Mix (Recommended)</button>
+              <button type="button" class="seg-btn" data-mode="weak">🎯 Weak Spots Only</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.88rem; color:var(--muted); margin-bottom:6px; font-weight:700;">Orders Per Shift</div>
+            <div class="segmented" id="length-selector">
+              <button type="button" class="seg-btn" data-length="10">10</button>
+              <button type="button" class="seg-btn active" data-length="15">15</button>
+              <button type="button" class="seg-btn" data-length="20">20</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="launch-row">
+        <button id="btn-start-shift" class="btn-primary" type="button">🧁 Open Snack Shop</button>
+        <button id="btn-open-hats" class="btn-secondary" type="button">🎩 Monster Hat Shop (<span id="home-hat-count">1</span>)</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: ACTIVE PLAY (No 10x10 board shown) -->
+    <section id="screen-play" class="hidden">
+      <div class="shift-header">
+        <div class="shift-badges">
+          <span id="play-phase-badge" class="pill">Serving Orders</span>
+          <span id="play-counter" class="pill">1 / 15</span>
+          <span id="play-streak" class="pill">🔥 0</span>
+        </div>
+        <button id="btn-quit-shift" class="btn-ghost" type="button">Close Shop</button>
+      </div>
+
+      <div id="counter-stage" class="counter-stage">
+        <div class="monster-customer">
+          <div id="monster-avatar-wrap" class="monster-avatar-wrap">
+            <div id="monster-hat" class="monster-hat"></div>
+            <div id="monster-emoji" class="monster-emoji">👾</div>
+          </div>
+          <div class="order-tags">
+            <span id="vip-tag" class="vip-tag hidden">⭐ Extra-Hungry VIP (+2 ⭐)</span>
+            <span id="fact-progress-tag" class="fact-tag">New Fact • 0 / 5</span>
+          </div>
+        </div>
+
+        <div class="speech-bubble">
+          <div id="monster-line" class="monster-line">Bloop would like:</div>
+          <div class="equation-row">
+            <span id="eq-left">6</span>
+            <span>×</span>
+            <span id="eq-right">7</span>
+            <span>=</span>
+            <input
+              id="answer-input"
+              class="answer-input"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              autocomplete="off"
+              aria-label="Type snack amount"
+              maxlength="3"
+            />
+            <span id="snack-unit" class="snack-unit">🍪 Cookies</span>
+          </div>
+        </div>
+
+        <div class="submit-row">
+          <button id="btn-submit" class="btn-primary" type="button" style="padding:11px 26px; font-size:1rem;">Serve Order ↵</button>
+          <button id="btn-continue" class="btn-secondary hidden" type="button">Got It, Next Customer →</button>
+        </div>
+
+        <div class="feedback-area">
+          <div id="feedback-msg" class="feedback-msg"></div>
+          <div id="feedback-hint" class="feedback-hint"></div>
+        </div>
+      </div>
+
+      <div id="touch-numpad" class="numpad hidden" aria-label="Number keypad">
+        <button type="button" class="num-btn" data-key="1">1</button>
+        <button type="button" class="num-btn" data-key="2">2</button>
+        <button type="button" class="num-btn" data-key="3">3</button>
+        <button type="button" class="num-btn" data-key="4">4</button>
+        <button type="button" class="num-btn" data-key="5">5</button>
+        <button type="button" class="num-btn" data-key="6">6</button>
+        <button type="button" class="num-btn" data-key="7">7</button>
+        <button type="button" class="num-btn" data-key="8">8</button>
+        <button type="button" class="num-btn" data-key="9">9</button>
+        <button type="button" class="num-btn" data-key="back">⌫</button>
+        <button type="button" class="num-btn" data-key="0">0</button>
+        <button type="button" class="num-btn go" data-key="enter">↵</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: SHIFT COMPLETE SUMMARY -->
+    <section id="screen-summary" class="hidden">
+      <div style="text-align:center; padding:8px 0 16px;">
+        <div style="font-size:3.2rem; line-height:1.1; margin-bottom:6px;">🧁✨👾</div>
+        <h2>Shift Complete!</h2>
+        <p id="summary-subtitle" class="subtitle"></p>
+      </div>
+
+      <div class="summary-cards">
+        <div class="stat-card">
+          <div id="sum-accuracy" class="stat-value c-accent">0%</div>
+          <div class="stat-label">First-Try Accuracy</div>
+        </div>
+        <div class="stat-card">
+          <div id="sum-stars-earned" class="stat-value c-warn">+0 ⭐</div>
+          <div class="stat-label">Stars Earned</div>
+        </div>
+        <div class="stat-card">
+          <div id="sum-total-mastered" class="stat-value c-good">0 / 64</div>
+          <div class="stat-label">Total Remembered</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">From This Shift</div>
+        <div id="sum-details-body" class="chip-row"></div>
+      </div>
+
+      <div class="launch-row">
+        <button id="btn-shift-again" class="btn-primary" type="button">🧁 Serve Again</button>
+        <button id="btn-summary-hats" class="btn-secondary" type="button">🎩 Hat Shop</button>
+        <button id="btn-summary-progress" class="btn-secondary" type="button">📊 Progress</button>
+        <a class="btn-secondary btn-link" href="index.html">🎮 All Games</a>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: HAT SHOP -->
+    <section id="screen-hats" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+        <div>
+          <h2>Monster Hat Shop</h2>
+          <p class="subtitle" style="margin-top:3px;">Spend stars earned from serving orders to dress up your customers!</p>
+        </div>
+        <button id="btn-close-hats" class="btn-secondary" type="button">← Back</button>
+      </div>
+      <div id="hat-grid" class="hat-grid"></div>
+    </section>
+
+    <!-- SCREEN 5: PROGRESS & SETTINGS -->
+    <section id="screen-progress" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+        <div>
+          <h2>Progress &amp; Settings</h2>
+          <p class="subtitle" style="margin-top:3px;">Shared 2×2 to 9×9 mastery map (hidden while serving orders).</p>
+        </div>
+        <button id="btn-close-progress" class="btn-secondary" type="button">← Back</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">8×8 Mastery Map (Hover any cell for details)</div>
+        <div class="grid-wrap">
+          <div id="mastery-grid" class="mastery-grid"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Weakest Facts Right Now</div>
+        <div id="progress-weak-list" class="chip-row"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Practice Rules &amp; Controls</div>
+        <div class="settings-row">
+          <div>
+            <div style="font-weight:700;">Correct answers needed to remember</div>
+            <div class="subtitle" style="margin-top:2px; font-size:0.82rem;">Consecutive correct answers (response time is ignored).</div>
+          </div>
+          <select id="setting-threshold">
+            <option value="3">3 in a row</option>
+            <option value="4">4 in a row</option>
+            <option value="5" selected>5 in a row</option>
+            <option value="7">7 in a row</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div style="font-weight:700;">Show on-screen number pad</div>
+            <div class="subtitle" style="margin-top:2px; font-size:0.82rem;">Helpful for tablets or touchscreens (keyboard always works).</div>
+          </div>
+          <select id="setting-numpad">
+            <option value="off">Off (Keyboard only)</option>
+            <option value="on">On (Show keypad)</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div style="font-weight:700;">Reset all progress &amp; shop items</div>
+            <div class="subtitle" style="margin-top:2px; font-size:0.82rem;">Clears tracked multiplication history and shop unlocks.</div>
+          </div>
+          <button id="btn-reset-progress" class="btn-danger" type="button">Reset Everything</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="smart_engine.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const { createDefaultState, loadState, saveState, SmartEngine, buildHint } = window.MultEngine;
+
+      const SHOP_KEY = "edu_mult_monster_shop_v1";
+      const MONSTERS = [
+        { emoji: "👾", name: "Bloop", snack: "🍪 Moon Cookies" },
+        { emoji: "👹", name: "Chomp", snack: "🍩 Star Donuts" },
+        { emoji: "🐙", name: "Squishee", snack: "🧁 Galaxy Cupcakes" },
+        { emoji: "🦖", name: "Rexy", snack: "🌮 Comet Tacos" },
+        { emoji: "👻", name: "Pip", snack: "🍓 Berry Pops" },
+        { emoji: "🐸", name: "Hopper", snack: "🥨 Pretzel Rings" },
+        { emoji: "👽", name: "Zuzu", snack: "🍕 Space Slices" },
+        { emoji: "🐻‍❄️", name: "Mochi", snack: "🍡 Sugar Puffs" }
+      ];
+
+      const HATS = [
+        { id: "none", icon: "✨", name: "No Hat", cost: 0 },
+        { id: "bow", icon: "🎀", name: "Party Bow", cost: 5 },
+        { id: "shades", icon: "🕶️", name: "Cool Shades", cost: 8 },
+        { id: "tophat", icon: "🎩", name: "Fancy Top Hat", cost: 12 },
+        { id: "cowboy", icon: "🤠", name: "Cowboy Hat", cost: 15 },
+        { id: "headphones", icon: "🎧", name: "DJ Phones", cost: 18 },
+        { id: "wizard", icon: "🧙", name: "Wizard Hat", cost: 22 },
+        { id: "crown", icon: "👑", name: "Royal Crown", cost: 30 }
+      ];
+
+      function loadShop() {
+        try {
+          const raw = localStorage.getItem(SHOP_KEY);
+          if (!raw) return { stars: 0, unlocked: ["none"], equipped: "none" };
+          const p = JSON.parse(raw);
+          return {
+            stars: typeof p.stars === "number" ? p.stars : 0,
+            unlocked: Array.isArray(p.unlocked) ? p.unlocked : ["none"],
+            equipped: typeof p.equipped === "string" ? p.equipped : "none"
+          };
+        } catch {
+          return { stars: 0, unlocked: ["none"], equipped: "none" };
+        }
+      }
+
+      function saveShop(shopData) {
+        try {
+          localStorage.setItem(SHOP_KEY, JSON.stringify(shopData));
+        } catch {
+          // Ignore storage issues
+        }
+      }
+
+      let audioCtx = null;
+      function playTone(type) {
+        if (!state.settings.soundOn) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const now = audioCtx.currentTime;
+
+          if (type === "good") {
+            [587.33, 880].forEach((freq, i) => {
+              const osc = audioCtx.createOscillator();
+              const gain = audioCtx.createGain();
+              osc.type = "triangle";
+              osc.connect(gain);
+              gain.connect(audioCtx.destination);
+              const t0 = now + i * 0.06;
+              osc.frequency.setValueAtTime(freq, t0);
+              gain.gain.setValueAtTime(0.11, t0);
+              gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+              osc.start(t0);
+              osc.stop(t0 + 0.19);
+            });
+          } else if (type === "bad") {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.exponentialRampToValueAtTime(175, now + 0.18);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.start(now);
+            osc.stop(now + 0.23);
+          } else if (type === "win") {
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+              const o = audioCtx.createOscillator();
+              const g = audioCtx.createGain();
+              o.type = "triangle";
+              o.connect(g);
+              g.connect(audioCtx.destination);
+              const t0 = now + idx * 0.09;
+              o.frequency.setValueAtTime(freq, t0);
+              g.gain.setValueAtTime(0.1, t0);
+              g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.25);
+              o.start(t0);
+              o.stop(t0 + 0.26);
+            });
+          }
+        } catch {
+          // Optional
+        }
+      }
+
+      let state = loadState();
+      let shop = loadShop();
+      let activeSession = null;
+      let awaitingAck = false;
+      let lockUntil = 0;
+      let returnScreen = "home";
+
+      const screens = {
+        home: document.getElementById("screen-home"),
+        play: document.getElementById("screen-play"),
+        summary: document.getElementById("screen-summary"),
+        hats: document.getElementById("screen-hats"),
+        progress: document.getElementById("screen-progress")
+      };
+
+      const el = {
+        topbarStars: document.getElementById("topbar-stars"),
+        btnAllGames: document.getElementById("btn-all-games"),
+        btnSound: document.getElementById("btn-sound"),
+        btnOpenProgress: document.getElementById("btn-open-progress"),
+
+        statMastered: document.getElementById("stat-mastered"),
+        statLearning: document.getElementById("stat-learning"),
+        statUnseen: document.getElementById("stat-unseen"),
+        modeSelector: document.getElementById("mode-selector"),
+        lengthSelector: document.getElementById("length-selector"),
+        homeHatCount: document.getElementById("home-hat-count"),
+
+        playPhaseBadge: document.getElementById("play-phase-badge"),
+        playCounter: document.getElementById("play-counter"),
+        playStreak: document.getElementById("play-streak"),
+        counterStage: document.getElementById("counter-stage"),
+        monsterAvatarWrap: document.getElementById("monster-avatar-wrap"),
+        monsterHat: document.getElementById("monster-hat"),
+        monsterEmoji: document.getElementById("monster-emoji"),
+        vipTag: document.getElementById("vip-tag"),
+        factProgressTag: document.getElementById("fact-progress-tag"),
+        monsterLine: document.getElementById("monster-line"),
+        eqLeft: document.getElementById("eq-left"),
+        eqRight: document.getElementById("eq-right"),
+        snackUnit: document.getElementById("snack-unit"),
+        answerInput: document.getElementById("answer-input"),
+        btnSubmit: document.getElementById("btn-submit"),
+        btnContinue: document.getElementById("btn-continue"),
+        feedbackMsg: document.getElementById("feedback-msg"),
+        feedbackHint: document.getElementById("feedback-hint"),
+        touchNumpad: document.getElementById("touch-numpad"),
+
+        summarySubtitle: document.getElementById("summary-subtitle"),
+        sumAccuracy: document.getElementById("sum-accuracy"),
+        sumStarsEarned: document.getElementById("sum-stars-earned"),
+        sumTotalMastered: document.getElementById("sum-total-mastered"),
+        sumDetailsBody: document.getElementById("sum-details-body"),
+
+        hatGrid: document.getElementById("hat-grid"),
+        masteryGrid: document.getElementById("mastery-grid"),
+        progressWeakList: document.getElementById("progress-weak-list"),
+        settingThreshold: document.getElementById("setting-threshold"),
+        settingNumpad: document.getElementById("setting-numpad")
+      };
+
+      function showScreen(name) {
+        Object.entries(screens).forEach(([k, node]) => {
+          node.classList.toggle("hidden", k !== name);
+        });
+        el.btnOpenProgress.classList.toggle("hidden", name === "play" || name === "progress");
+        el.btnAllGames.classList.toggle("hidden", name === "play");
+      }
+
+      function renderTopbar() {
+        el.topbarStars.textContent = `⭐ ${shop.stars}`;
+        el.btnSound.textContent = state.settings.soundOn ? "🔊 Sound On" : "🔇 Sound Off";
+      }
+
+      function renderHome() {
+        state = loadState();
+        const sum = SmartEngine.getSummary(state);
+        el.statMastered.textContent = sum.mastered;
+        el.statLearning.textContent = sum.learningAndWeak;
+        el.statUnseen.textContent = sum.unseen;
+        el.homeHatCount.textContent = `${shop.unlocked.length}/${HATS.length}`;
+
+        el.modeSelector.querySelectorAll(".seg-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.mode === state.settings.mode);
+        });
+        el.lengthSelector.querySelectorAll(".seg-btn").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.length) === state.settings.roundLength);
+        });
+        renderTopbar();
+      }
+
+      function renderHats() {
+        el.hatGrid.innerHTML = "";
+        HATS.forEach((hat) => {
+          const unlocked = shop.unlocked.includes(hat.id);
+          const equipped = shop.equipped === hat.id;
+          const card = document.createElement("div");
+          card.className = `hat-card ${equipped ? "equipped" : ""}`;
+
+          const icon = document.createElement("div");
+          icon.className = "hat-icon";
+          icon.textContent = hat.icon;
+
+          const name = document.createElement("div");
+          name.className = "hat-name";
+          name.textContent = hat.name;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+
+          if (equipped) {
+            btn.className = "seg-btn active";
+            btn.textContent = "Equipped ✓";
+            btn.disabled = true;
+          } else if (unlocked) {
+            btn.className = "btn-ghost";
+            btn.textContent = "Wear Hat";
+            btn.addEventListener("click", () => {
+              shop.equipped = hat.id;
+              saveShop(shop);
+              renderHats();
+            });
+          } else {
+            const canAfford = shop.stars >= hat.cost;
+            btn.className = canAfford ? "btn-primary" : "btn-ghost";
+            btn.style.padding = "8px 12px";
+            btn.style.fontSize = "0.86rem";
+            btn.textContent = `Unlock (${hat.cost} ⭐)`;
+            btn.disabled = !canAfford;
+            if (!canAfford) btn.style.opacity = "0.55";
+            btn.addEventListener("click", () => {
+              if (shop.stars < hat.cost) return;
+              shop.stars -= hat.cost;
+              shop.unlocked.push(hat.id);
+              shop.equipped = hat.id;
+              saveShop(shop);
+              playTone("win");
+              renderTopbar();
+              renderHats();
+            });
+          }
+
+          card.append(icon, name, btn);
+          el.hatGrid.appendChild(card);
+        });
+      }
+
+      function renderProgress() {
+        const t = state.settings.masteryThreshold;
+        el.settingThreshold.value = String(t);
+        el.settingNumpad.value = state.settings.showNumpad ? "on" : "off";
+
+        const grid = el.masteryGrid;
+        grid.innerHTML = "";
+        const corner = document.createElement("div");
+        corner.className = "grid-head";
+        corner.textContent = "×";
+        grid.appendChild(corner);
+
+        for (let b = 2; b <= 9; b++) {
+          const head = document.createElement("div");
+          head.className = "grid-head";
+          head.textContent = b;
+          grid.appendChild(head);
+        }
+
+        for (let a = 2; a <= 9; a++) {
+          const rowHead = document.createElement("div");
+          rowHead.className = "grid-head";
+          rowHead.textContent = a;
+          grid.appendChild(rowHead);
+
+          for (let b = 2; b <= 9; b++) {
+            const fact = state.facts[`${a}x${b}`];
+            const cls = SmartEngine.classify(fact, t);
+            const cell = document.createElement("div");
+            cell.className = `grid-cell ${cls === "unseen" ? "" : cls}`;
+            cell.innerHTML = `${a}×${b}<br><span style="opacity:0.8;font-weight:600;">${fact.streak}/${t}</span>`;
+            cell.title = `${a} × ${b} = ${a * b}\nStreak: ${fact.streak}/${t}\nCorrect: ${fact.correct} | Missed: ${fact.wrong}`;
+            grid.appendChild(cell);
+          }
+        }
+
+        const weakest = SmartEngine.getWeakestFacts(state, 12);
+        el.progressWeakList.innerHTML = "";
+        if (weakest.length === 0) {
+          const msg = document.createElement("span");
+          msg.className = "subtitle";
+          msg.style.margin = "0";
+          msg.textContent = "No weak facts recorded yet.";
+          el.progressWeakList.appendChild(msg);
+        } else {
+          weakest.forEach((f) => {
+            const chip = document.createElement("span");
+            const isWeak = f.wrong > 0 && f.streak === 0;
+            chip.className = `fact-chip ${isWeak ? "" : "learning"}`;
+            chip.textContent = `${f.a} × ${f.b} • ${f.streak}/${t} (${f.wrong} miss${f.wrong === 1 ? "" : "es"})`;
+            el.progressWeakList.appendChild(chip);
+          });
+        }
+      }
+
+      /* =====================================================================
+         ACTIVE SHIFT LOGIC
+         ===================================================================== */
+      function startShift() {
+        state = loadState();
+        activeSession = {
+          totalMain: state.settings.roundLength,
+          mainAnswered: 0,
+          firstTryCorrect: 0,
+          streak: 0,
+          starsEarned: 0,
+          phase: "main",
+          recentKeys: [],
+          inRoundRequeue: [],
+          retryKeys: [],
+          newlyMasteredKeys: new Set(),
+          missedKeys: new Set(),
+          currentFact: null,
+          currentIsVip: false,
+          lastMonsterIdx: -1
+        };
+
+        el.touchNumpad.classList.toggle("hidden", !state.settings.showNumpad);
+        showScreen("play");
+        nextOrder();
+      }
+
+      function updateShiftHeader() {
+        const s = activeSession;
+        el.playStreak.textContent = `🔥 ${s.streak}`;
+        if (s.phase === "main") {
+          el.playPhaseBadge.textContent = "Serving Orders";
+          el.playPhaseBadge.classList.remove("retry-mode");
+          el.playCounter.textContent = `${Math.min(s.mainAnswered + 1, s.totalMain)} / ${s.totalMain}`;
+        } else {
+          el.playPhaseBadge.textContent = "Second Helping (Retry)";
+          el.playPhaseBadge.classList.add("retry-mode");
+          el.playCounter.textContent = `${s.retryKeys.length} left`;
+        }
+      }
+
+      function pickMonster() {
+        let idx = Math.floor(Math.random() * MONSTERS.length);
+        if (idx === activeSession.lastMonsterIdx) {
+          idx = (idx + 1) % MONSTERS.length;
+        }
+        activeSession.lastMonsterIdx = idx;
+        return MONSTERS[idx];
+      }
+
+      function nextOrder() {
+        const s = activeSession;
+        awaitingAck = false;
+
+        if (s.phase === "main" && s.mainAnswered >= s.totalMain) {
+          if (s.retryKeys.length > 0) {
+            s.phase = "retry";
+          } else {
+            finishShift();
+            return;
+          }
+        }
+
+        if (s.phase === "retry" && s.retryKeys.length === 0) {
+          finishShift();
+          return;
+        }
+
+        const fact = s.phase === "main"
+          ? SmartEngine.pickNextFact(state, s.recentKeys, s.inRoundRequeue)
+          : state.facts[s.retryKeys[0]];
+
+        s.currentFact = fact;
+        s.recentKeys.push(`${fact.a}x${fact.b}`);
+
+        const t = state.settings.masteryThreshold;
+        const cls = SmartEngine.classify(fact, t);
+        s.currentIsVip = cls === "weak" || cls === "learning";
+
+        const monster = pickMonster();
+        const equippedHat = HATS.find((h) => h.id === shop.equipped);
+        el.monsterHat.textContent = equippedHat && equippedHat.id !== "none" ? equippedHat.icon : "";
+        el.monsterEmoji.textContent = monster.emoji;
+        el.monsterAvatarWrap.classList.remove("bounce");
+        el.monsterLine.textContent = `${monster.name} would like:`;
+        el.snackUnit.textContent = monster.snack;
+
+        el.vipTag.classList.toggle("hidden", !s.currentIsVip);
+        const statusText =
+          cls === "mastered" ? "Remembered Check" :
+          cls === "weak" ? "Extra Practice" :
+          cls === "learning" ? "Almost There" : "New Order";
+        el.factProgressTag.textContent = `${statusText} • ${Math.min(fact.streak, t)} / ${t}`;
+
+        el.eqLeft.textContent = fact.a;
+        el.eqRight.textContent = fact.b;
+
+        updateShiftHeader();
+        el.counterStage.classList.remove("state-good", "state-bad");
+        el.feedbackMsg.textContent = "";
+        el.feedbackHint.textContent = "";
+        el.btnSubmit.classList.remove("hidden");
+        el.btnContinue.classList.add("hidden");
+
+        el.answerInput.disabled = false;
+        el.answerInput.value = "";
+        el.answerInput.focus();
+      }
+
+      function submitAnswer() {
+        if (awaitingAck || Date.now() < lockUntil) return;
+        const raw = el.answerInput.value.trim();
+        if (raw === "") {
+          el.answerInput.focus();
+          return;
+        }
+
+        const typed = Number(raw);
+        if (!Number.isFinite(typed)) return;
+
+        const s = activeSession;
+        const fact = s.currentFact;
+        const key = `${fact.a}x${fact.b}`;
+        const expected = fact.a * fact.b;
+        const isCorrect = typed === expected;
+
+        if (s.phase === "main") {
+          s.mainAnswered += 1;
+          if (isCorrect) s.firstTryCorrect += 1;
+        }
+
+        const outcome = SmartEngine.recordAnswer(state, fact, isCorrect);
+        const t = state.settings.masteryThreshold;
+
+        if (isCorrect) {
+          s.streak += 1;
+          const reward = s.currentIsVip ? 2 : 1;
+          s.starsEarned += reward;
+          shop.stars += reward;
+          saveShop(shop);
+          renderTopbar();
+
+          playTone("good");
+          el.counterStage.classList.add("state-good");
+          el.monsterAvatarWrap.classList.add("bounce");
+
+          if (s.phase === "retry") {
+            s.retryKeys.shift();
+          } else {
+            s.retryKeys = s.retryKeys.filter((k) => k !== key);
+          }
+
+          if (outcome.newlyMastered) {
+            s.newlyMasteredKeys.add(key);
+            el.feedbackMsg.textContent = `🌟 Yummy! ${fact.a} × ${fact.b} = ${expected}! Remembered (${fact.streak}/${t})! (+${reward} ⭐)`;
+          } else {
+            el.feedbackMsg.textContent = `😋 Delicious! +${reward} ⭐ (${Math.min(fact.streak, t)}/${t} toward remembered)`;
+          }
+          el.feedbackHint.textContent = "";
+          el.answerInput.disabled = true;
+          updateShiftHeader();
+
+          awaitingAck = true;
+          setTimeout(() => {
+            if (activeSession === s) nextOrder();
+          }, 720);
+        } else {
+          s.streak = 0;
+          s.missedKeys.add(key);
+          playTone("bad");
+          el.counterStage.classList.add("state-bad");
+
+          if (s.phase === "main") {
+            if (!s.inRoundRequeue.some((q) => q.key === key)) {
+              s.inRoundRequeue.push({ key, dueAtTurn: state.turn + 3 });
+            }
+            if (!s.retryKeys.includes(key)) {
+              s.retryKeys.push(key);
+            }
+          } else {
+            s.retryKeys.shift();
+            s.retryKeys.push(key);
+          }
+
+          el.feedbackMsg.textContent = `Oops! Needed ${expected} (${fact.a} × ${fact.b} = ${expected}), you typed ${typed}.`;
+          el.feedbackHint.textContent = buildHint(fact.a, fact.b);
+
+          el.answerInput.disabled = true;
+          el.btnSubmit.classList.add("hidden");
+          el.btnContinue.classList.remove("hidden");
+          awaitingAck = true;
+          lockUntil = Date.now() + 300;
+          el.btnContinue.focus();
+          updateShiftHeader();
+        }
+      }
+
+      function acknowledgeCorrection() {
+        if (!awaitingAck || Date.now() < lockUntil) return;
+        nextOrder();
+      }
+
+      function finishShift() {
+        const s = activeSession;
+        playTone("win");
+
+        const acc = s.mainAnswered > 0 ? Math.round((s.firstTryCorrect / s.mainAnswered) * 100) : 100;
+        const sum = SmartEngine.getSummary(state);
+        const t = state.settings.masteryThreshold;
+
+        el.summarySubtitle.textContent =
+          acc === 100
+            ? "Every single monster left with a full belly and a big smile!"
+            : "Great shift! Any missed orders are flagged as Extra-Hungry VIPs for next time.";
+
+        el.sumAccuracy.textContent = `${acc}%`;
+        el.sumStarsEarned.textContent = `+${s.starsEarned} ⭐`;
+        el.sumTotalMastered.textContent = `${sum.mastered} / ${sum.total}`;
+
+        el.sumDetailsBody.innerHTML = "";
+        if (s.newlyMasteredKeys.size === 0 && s.missedKeys.size === 0) {
+          const msg = document.createElement("span");
+          msg.className = "subtitle";
+          msg.style.margin = "0";
+          msg.textContent = `Nice serving! Keep going to bring more orders to ${t} in a row.`;
+          el.sumDetailsBody.appendChild(msg);
+        } else {
+          s.newlyMasteredKeys.forEach((key) => {
+            const f = state.facts[key];
+            const chip = document.createElement("span");
+            chip.className = "fact-chip";
+            chip.style.background = "var(--good-bg)";
+            chip.style.color = "#cbffea";
+            chip.style.borderColor = "rgba(56,211,153,0.5)";
+            chip.textContent = `🌟 ${f.a} × ${f.b} Remembered!`;
+            el.sumDetailsBody.appendChild(chip);
+          });
+          s.missedKeys.forEach((key) => {
+            const f = state.facts[key];
+            const chip = document.createElement("span");
+            chip.className = "fact-chip";
+            chip.textContent = `Extra Practice: ${f.a} × ${f.b} (${f.streak}/${t})`;
+            el.sumDetailsBody.appendChild(chip);
+          });
+        }
+
+        activeSession = null;
+        showScreen("summary");
+      }
+
+      /* =====================================================================
+         EVENTS
+         ===================================================================== */
+      el.btnSound.addEventListener("click", () => {
+        state.settings.soundOn = !state.settings.soundOn;
+        saveState(state);
+        renderTopbar();
+      });
+
+      el.modeSelector.addEventListener("click", (e) => {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        state.settings.mode = btn.dataset.mode;
+        saveState(state);
+        renderHome();
+      });
+
+      el.lengthSelector.addEventListener("click", (e) => {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        state.settings.roundLength = Number(btn.dataset.length);
+        saveState(state);
+        renderHome();
+      });
+
+      document.getElementById("btn-start-shift").addEventListener("click", startShift);
+      document.getElementById("btn-shift-again").addEventListener("click", startShift);
+
+      document.getElementById("btn-quit-shift").addEventListener("click", () => {
+        activeSession = null;
+        renderHome();
+        showScreen("home");
+      });
+
+      el.btnSubmit.addEventListener("click", submitAnswer);
+      el.btnContinue.addEventListener("click", acknowledgeCorrection);
+
+      el.answerInput.addEventListener("input", () => {
+        el.answerInput.value = el.answerInput.value.replace(/[^0-9]/g, "");
+      });
+
+      el.answerInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submitAnswer();
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (screens.play.classList.contains("hidden")) return;
+        if (e.key === "Enter" && awaitingAck && !el.btnContinue.classList.contains("hidden")) {
+          e.preventDefault();
+          acknowledgeCorrection();
+        }
+      });
+
+      el.touchNumpad.addEventListener("click", (e) => {
+        const btn = e.target.closest(".num-btn");
+        if (!btn) return;
+        const key = btn.dataset.key;
+        if (key === "enter") {
+          if (awaitingAck && !el.btnContinue.classList.contains("hidden")) acknowledgeCorrection();
+          else submitAnswer();
+          return;
+        }
+        if (el.answerInput.disabled) return;
+        if (key === "back") el.answerInput.value = el.answerInput.value.slice(0, -1);
+        else if (el.answerInput.value.length < 3) el.answerInput.value += key;
+        el.answerInput.focus();
+      });
+
+      document.getElementById("btn-open-hats").addEventListener("click", () => {
+        returnScreen = "home";
+        renderHats();
+        showScreen("hats");
+      });
+
+      document.getElementById("btn-summary-hats").addEventListener("click", () => {
+        returnScreen = "summary";
+        renderHats();
+        showScreen("hats");
+      });
+
+      document.getElementById("btn-close-hats").addEventListener("click", () => {
+        renderHome();
+        showScreen(returnScreen);
+      });
+
+      el.btnOpenProgress.addEventListener("click", () => {
+        returnScreen = screens.summary.classList.contains("hidden") ? "home" : "summary";
+        renderProgress();
+        showScreen("progress");
+      });
+
+      document.getElementById("btn-summary-progress").addEventListener("click", () => {
+        returnScreen = "summary";
+        renderProgress();
+        showScreen("progress");
+      });
+
+      document.getElementById("btn-close-progress").addEventListener("click", () => {
+        renderHome();
+        showScreen(returnScreen);
+      });
+
+      el.settingThreshold.addEventListener("change", () => {
+        state.settings.masteryThreshold = Number(el.settingThreshold.value);
+        saveState(state);
+        renderProgress();
+        renderHome();
+      });
+
+      el.settingNumpad.addEventListener("change", () => {
+        state.settings.showNumpad = el.settingNumpad.value === "on";
+        saveState(state);
+      });
+
+      document.getElementById("btn-reset-progress").addEventListener("click", () => {
+        if (!confirm("Reset all multiplication progress and Monster Shop unlocks?")) return;
+        const preserved = { ...state.settings };
+        state = createDefaultState();
+        state.settings = preserved;
+        saveState(state);
+        shop = { stars: 0, unlocked: ["none"], equipped: "none" };
+        saveShop(shop);
+        renderProgress();
+        renderHome();
+      });
+
+      renderHome();
+      showScreen("home");
+    })();
+  </script>
+</body>
+</html>

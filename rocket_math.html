@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rocket Math — 1×1 to 10×10</title>
+  <title>Rocket Math — 2×2 to 9×9</title>
   <style>
     :root {
       --bg-top: #0b1026;
@@ -478,9 +478,9 @@
 
     .mastery-grid {
       display: grid;
-      grid-template-columns: 32px repeat(10, minmax(36px, 1fr));
+      grid-template-columns: 32px repeat(8, minmax(40px, 1fr));
       gap: 4px;
-      min-width: 440px;
+      min-width: 380px;
     }
 
     .grid-head {
@@ -620,14 +620,14 @@
       <div class="summary-cards">
         <div class="stat-card">
           <div id="stat-mastered" class="stat-value c-good">0</div>
-          <div class="stat-label">Remembered (of 100)</div>
+          <div class="stat-label">Remembered (of 64)</div>
         </div>
         <div class="stat-card">
           <div id="stat-learning" class="stat-value c-warn">0</div>
           <div class="stat-label">Working On</div>
         </div>
         <div class="stat-card">
-          <div id="stat-unseen" class="stat-value c-accent">100</div>
+          <div id="stat-unseen" class="stat-value c-accent">64</div>
           <div class="stat-label">Not Tried Yet</div>
         </div>
       </div>
@@ -744,7 +744,7 @@
           <div class="stat-label">Newly Remembered</div>
         </div>
         <div class="stat-card">
-          <div id="sum-total-mastered" class="stat-value c-warn">0 / 100</div>
+          <div id="sum-total-mastered" class="stat-value c-warn">0 / 64</div>
           <div class="stat-label">Total Remembered</div>
         </div>
       </div>
@@ -767,13 +767,13 @@
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
         <div>
           <h2>Progress &amp; Settings</h2>
-          <p class="subtitle" style="margin-top:3px;">10×10 mastery map and practice rules (hidden during flights).</p>
+          <p class="subtitle" style="margin-top:3px;">2×2 to 9×9 mastery map and practice rules (hidden during flights).</p>
         </div>
         <button id="btn-close-progress" class="btn-secondary" type="button">← Back</button>
       </div>
 
       <div class="panel">
-        <div class="panel-title">10×10 Mastery Map (Hover any cell for details)</div>
+        <div class="panel-title">8×8 Mastery Map (Hover any cell for details)</div>
         <div class="grid-wrap">
           <div id="mastery-grid" class="mastery-grid"></div>
         </div>
@@ -995,8 +995,8 @@
           const msg = document.createElement("span");
           msg.className = "subtitle";
           msg.style.margin = "0";
-          msg.textContent = sum.mastered === 100
-            ? "All 100 facts are Remembered! Flights will keep your memory sharp."
+          msg.textContent = sum.mastered === sum.total
+            ? `All ${sum.total} facts are Remembered! Flights will keep your memory sharp.`
             : "No trouble spots yet — launch a flight to start building your map!";
           el.homeWeakList.appendChild(msg);
         } else {
@@ -1016,7 +1016,7 @@
         el.settingThreshold.value = String(t);
         el.settingNumpad.value = state.settings.showNumpad ? "on" : "off";
 
-        // Build 10x10 grid
+        // Build 8x8 grid (2x2 to 9x9)
         const grid = el.masteryGrid;
         grid.innerHTML = "";
 
@@ -1025,20 +1025,20 @@
         corner.textContent = "×";
         grid.appendChild(corner);
 
-        for (let b = 1; b <= 10; b++) {
+        for (let b = 2; b <= 9; b++) {
           const head = document.createElement("div");
           head.className = "grid-head";
           head.textContent = b;
           grid.appendChild(head);
         }
 
-        for (let a = 1; a <= 10; a++) {
+        for (let a = 2; a <= 9; a++) {
           const rowHead = document.createElement("div");
           rowHead.className = "grid-head";
           rowHead.textContent = a;
           grid.appendChild(rowHead);
 
-          for (let b = 1; b <= 10; b++) {
+          for (let b = 2; b <= 9; b++) {
             const fact = state.facts[`${a}x${b}`];
             const cls = SmartEngine.classify(fact, t);
             const cell = document.createElement("div");
@@ -1272,7 +1272,7 @@
 
         el.sumAccuracy.textContent = `${acc}%`;
         el.sumNewlyMastered.textContent = String(s.newlyMasteredKeys.size);
-        el.sumTotalMastered.textContent = `${summary.mastered} / 100`;
+        el.sumTotalMastered.textContent = `${summary.mastered} / ${summary.total}`;
 
         el.sumDetailsBody.innerHTML = "";
         if (s.newlyMasteredKeys.size === 0 && s.missedKeys.size === 0) {

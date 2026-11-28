@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multiplication Arcade — 1×1 to 10×10</title>
+  <title>Multiplication Arcade — 2×2 to 9×9</title>
   <style>
     :root {
       --bg-top: #0b1026;
@@ -115,6 +115,18 @@
 
     .btn-ghost:hover {
       background: rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-danger {
+      background: rgba(251, 113, 133, 0.18);
+      color: #ffd1d9;
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      padding: 10px 15px;
+      font-size: 0.92rem;
+    }
+
+    .btn-danger:hover {
+      background: rgba(251, 113, 133, 0.3);
     }
 
     .progress-strip {
@@ -262,9 +274,9 @@
 
     .mastery-grid {
       display: grid;
-      grid-template-columns: 32px repeat(10, minmax(36px, 1fr));
+      grid-template-columns: 32px repeat(8, minmax(40px, 1fr));
       gap: 4px;
-      min-width: 440px;
+      min-width: 380px;
     }
 
     .grid-head {
@@ -325,25 +337,25 @@
           <div>
             <h1>🎮 Multiplication Arcade</h1>
             <p class="subtitle">
-              Practice <strong>1×1 to 10×10</strong> across different games with one shared memory tracker.
+              Practice <strong>2×2 to 9×9</strong> across different games with one shared memory tracker.
               Answer each fact <strong><span id="hub-threshold">5</span> times in a row</strong> to remember it!
             </p>
           </div>
-          <button id="btn-show-progress" class="btn btn-ghost" type="button">📊 Progress &amp; Backup</button>
+          <button id="btn-show-progress" class="btn btn-ghost" type="button">📊 Progress, Backup &amp; Reset</button>
         </div>
 
         <div class="progress-strip">
           <div class="stats-row">
             <div class="stat-box">
               <div id="hub-mastered" class="stat-num c-good">0</div>
-              <div class="stat-lbl">Remembered (of 100)</div>
+              <div class="stat-lbl">Remembered (of 64)</div>
             </div>
             <div class="stat-box">
               <div id="hub-learning" class="stat-num c-warn">0</div>
               <div class="stat-lbl">Working On</div>
             </div>
             <div class="stat-box">
-              <div id="hub-unseen" class="stat-num c-accent">100</div>
+              <div id="hub-unseen" class="stat-num c-accent">64</div>
               <div class="stat-lbl">Not Tried Yet</div>
             </div>
           </div>
@@ -390,21 +402,21 @@
           <button class="btn btn-ghost" type="button" disabled style="opacity:0.55; cursor:default;">Not Built Yet</button>
         </article>
 
-        <article class="game-card coming-soon">
+        <article class="game-card">
           <div class="game-head">
             <span class="game-icon">👾</span>
-            <span class="badge badge-soon">Coming Soon</span>
+            <span class="badge badge-ready">Play Now</span>
           </div>
           <h2 class="game-title">Monster Snack Shop</h2>
           <p class="game-desc">
             Cozy, zero-timer café where goofy monsters order snacks by multiplication. Type the exact amount to earn stars and unlock silly monster hats.
           </p>
-          <button class="btn btn-ghost" type="button" disabled style="opacity:0.55; cursor:default;">Not Built Yet</button>
+          <a class="btn btn-primary" href="monster_shop.html">Play Monster Snack Shop →</a>
         </article>
       </div>
 
       <p class="rules-note">
-        All games use <strong>typed answers only</strong> (no multiple choice), keep the 10×10 board hidden during play, and share your saved progress in this browser.
+        All games use <strong>typed answers only</strong> (no multiple choice), keep the mastery board hidden during play, and share your saved progress in this browser.
       </p>
     </section>
 
@@ -413,8 +425,8 @@
       <div class="panel">
         <div class="hero-top">
           <div>
-            <h2 style="margin:0;">Shared Progress &amp; Backup</h2>
-            <p class="subtitle">All games read and update this same 10×10 mastery map.</p>
+            <h2 style="margin:0;">Shared Progress, Backup &amp; Reset</h2>
+            <p class="subtitle">All games read and update this same 2×2 to 9×9 mastery map.</p>
           </div>
           <button id="btn-back-hub" class="btn btn-ghost" type="button">← Back to Games</button>
         </div>
@@ -429,6 +441,7 @@
             ⬆️ Import Progress File
             <input id="file-import" type="file" accept=".json,application/json" class="hidden" />
           </label>
+          <button id="btn-reset-progress" class="btn btn-danger" type="button">🗑️ Reset Progress Tracking</button>
         </div>
         <p id="backup-status" class="subtitle" style="margin-top:8px;"></p>
       </div>
@@ -440,7 +453,7 @@
     (() => {
       "use strict";
 
-      const { loadState, SmartEngine, importStateJson } = window.MultEngine;
+      const { createDefaultState, loadState, saveState, SmartEngine, importStateJson } = window.MultEngine;
       let state = loadState();
 
       const viewHub = document.getElementById("view-hub");
@@ -460,7 +473,7 @@
         hubMastered.textContent = sum.mastered;
         hubLearning.textContent = sum.learningAndWeak;
         hubUnseen.textContent = sum.unseen;
-        hubBar.style.width = `${sum.mastered}%`;
+        hubBar.style.width = `${Math.round((sum.mastered / sum.total) * 100)}%`;
       }
 
       function renderGrid() {
@@ -473,20 +486,20 @@
         corner.textContent = "×";
         masteryGrid.appendChild(corner);
 
-        for (let b = 1; b <= 10; b++) {
+        for (let b = 2; b <= 9; b++) {
           const head = document.createElement("div");
           head.className = "grid-head";
           head.textContent = b;
           masteryGrid.appendChild(head);
         }
 
-        for (let a = 1; a <= 10; a++) {
+        for (let a = 2; a <= 9; a++) {
           const rowHead = document.createElement("div");
           rowHead.className = "grid-head";
           rowHead.textContent = a;
           masteryGrid.appendChild(rowHead);
 
-          for (let b = 1; b <= 10; b++) {
+          for (let b = 2; b <= 9; b++) {
             const fact = state.facts[`${a}x${b}`];
             const cls = SmartEngine.classify(fact, t);
             const cell = document.createElement("div");
@@ -539,6 +552,18 @@
         };
         reader.readAsText(file);
         e.target.value = "";
+      });
+
+      document.getElementById("btn-reset-progress").addEventListener("click", () => {
+        if (!confirm("Reset all multiplication progress tracking? This cannot be undone.")) return;
+        const current = loadState();
+        const fresh = createDefaultState();
+        fresh.settings = { ...current.settings };
+        saveState(fresh);
+        state = fresh;
+        renderGrid();
+        renderHub();
+        backupStatus.textContent = "Progress tracking has been reset.";
       });
 
       // Refresh stats when returning from a game via browser back button

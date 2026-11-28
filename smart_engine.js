@@ -4,7 +4,7 @@
   /* =====================================================================
      SHARED "SMART PRACTICE" ENGINE (v1)
      Shared across all multiplication games via localStorage: edu_mult_mastery_v1
-     - Tracks 100 facts (1x1 to 10x10)
+     - Tracks 64 facts (2x2 to 9x9)
      - Mastery = N consecutive correct answers (default 5)
      - Response time is NOT considered
      ===================================================================== */
@@ -12,8 +12,8 @@
 
   function createInitialFacts() {
     const facts = {};
-    for (let a = 1; a <= 10; a++) {
-      for (let b = 1; b <= 10; b++) {
+    for (let a = 2; a <= 9; a++) {
+      for (let b = 2; b <= 9; b++) {
         facts[`${a}x${b}`] = {
           a,
           b,
@@ -120,6 +120,7 @@
       }
 
       return {
+        total: allFacts.length,
         mastered,
         learningAndWeak: learning + weak,
         learning,
@@ -131,7 +132,7 @@
     getWeakestFacts(state, limit = 10) {
       const t = state.settings.masteryThreshold;
       const candidates = Object.values(state.facts).filter(
-        (f) => f.seen > 0 && f.streak < t
+        (f) => f.wrong > 0 && f.streak < t
       );
 
       candidates.sort((x, y) => {
