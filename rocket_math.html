@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rocket Math — 1×1 to 10×10</title>
+  <style>
+    :root {
+      --bg-top: #0b1026;
+      --bg-bottom: #182349;
+      --card: #1e2b58;
+      --card-border: #334685;
+      --text: #f3f6ff;
+      --muted: #a6b4e0;
+      --accent: #4cc9f0;
+      --accent-strong: #3a86ff;
+      --good: #38d399;
+      --good-bg: rgba(56, 211, 153, 0.14);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.14);
+      --bad: #fb7185;
+      --bad-bg: rgba(251, 113, 133, 0.16);
+      --unseen: #33416e;
+      --radius: 18px;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      color: var(--text);
+      background: radial-gradient(circle at 20% 15%, #23336e 0%, var(--bg-top) 45%, var(--bg-bottom) 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 720px;
+      background: rgba(30, 43, 88, 0.92);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      padding: 24px 26px 28px;
+      backdrop-filter: blur(8px);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    header.topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: 0.2px;
+    }
+
+    .brand-badge {
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      padding: 8px 13px;
+      font-size: 0.9rem;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: #07122b;
+      padding: 14px 24px;
+      font-size: 1.1rem;
+      box-shadow: 0 8px 24px rgba(76, 201, 240, 0.28);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.11);
+      color: var(--text);
+      padding: 12px 18px;
+      font-size: 1rem;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-danger {
+      background: rgba(251, 113, 133, 0.18);
+      color: #ffd1d9;
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+
+    .btn-danger:hover {
+      background: rgba(251, 113, 133, 0.3);
+    }
+
+    h1, h2, h3 {
+      margin: 0;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-top: 6px;
+      font-size: 0.98rem;
+      line-height: 1.45;
+    }
+
+    /* Home / Launchpad */
+    .summary-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .stat-card {
+      background: rgba(11, 16, 38, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 14px 12px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.75rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      margin-top: 5px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .c-good { color: var(--good); }
+    .c-warn { color: var(--warn); }
+    .c-bad  { color: var(--bad); }
+    .c-accent { color: var(--accent); }
+
+    .panel {
+      background: rgba(11, 16, 38, 0.38);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+    }
+
+    .panel-title {
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .fact-chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      background: var(--bad-bg);
+      color: #ffd5dc;
+      border: 1px solid rgba(251, 113, 133, 0.35);
+    }
+
+    .fact-chip.learning {
+      background: var(--warn-bg);
+      color: #ffeab3;
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .segmented {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .seg-btn {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 9px 14px;
+      font-size: 0.92rem;
+      border-radius: 10px;
+    }
+
+    .seg-btn.active {
+      background: rgba(76, 201, 240, 0.2);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .launch-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+    }
+
+    .launch-row .btn-primary {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    /* Active Play View (NO 10x10 board shown!) */
+    .flight-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 0.95rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .flight-badges {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .pill.retry-mode {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+    }
+
+    .rocket-track {
+      position: relative;
+      height: 32px;
+      background: rgba(11, 16, 38, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+    }
+
+    .rocket-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(58, 134, 255, 0.45), rgba(76, 201, 240, 0.65));
+      transition: width 0.35s ease;
+    }
+
+    .rocket-icon {
+      position: relative;
+      z-index: 2;
+      font-size: 1.25rem;
+      transition: transform 0.35s ease;
+      display: inline-block;
+    }
+
+    .track-goal {
+      position: relative;
+      z-index: 2;
+      margin-left: auto;
+      font-size: 1.15rem;
+    }
+
+    .question-box {
+      background: rgba(11, 16, 38, 0.5);
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      border-radius: 22px;
+      padding: 30px 20px;
+      text-align: center;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .question-box.state-good {
+      border-color: var(--good);
+      background: var(--good-bg);
+    }
+
+    .question-box.state-bad {
+      border-color: var(--bad);
+      background: var(--bad-bg);
+    }
+
+    .fact-progress-tag {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .equation-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: clamp(2.4rem, 7vw, 3.6rem);
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .answer-input {
+      width: 130px;
+      font-family: inherit;
+      font-size: clamp(2.1rem, 6.5vw, 3.2rem);
+      font-weight: 800;
+      text-align: center;
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid rgba(76, 201, 240, 0.55);
+      border-radius: 16px;
+      padding: 6px 10px;
+      outline: none;
+      -moz-appearance: textfield;
+    }
+
+    .answer-input::-webkit-outer-spin-button,
+    .answer-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .answer-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(76, 201, 240, 0.22);
+    }
+
+    .submit-row {
+      margin-top: 18px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .feedback-area {
+      margin-top: 18px;
+      min-height: 62px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .feedback-msg {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .feedback-hint {
+      font-size: 0.95rem;
+      color: var(--muted);
+      max-width: 440px;
+      line-height: 1.4;
+    }
+
+    /* Optional Touch Numpad */
+    .numpad {
+      margin: 18px auto 0;
+      max-width: 280px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .num-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      font-size: 1.35rem;
+      padding: 13px 0;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .num-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .num-btn.go {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: #07122b;
+    }
+
+    /* Summary / Landing Screen */
+    .mission-hero {
+      text-align: center;
+      padding: 10px 0 18px;
+    }
+
+    .mission-emoji {
+      font-size: 3.4rem;
+      line-height: 1.1;
+      margin-bottom: 6px;
+    }
+
+    /* Progress & Parent Screen (Separate from Play) */
+    .grid-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+
+    .mastery-grid {
+      display: grid;
+      grid-template-columns: 32px repeat(10, minmax(36px, 1fr));
+      gap: 4px;
+      min-width: 440px;
+    }
+
+    .grid-head {
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--muted);
+      padding: 6px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .grid-cell {
+      border-radius: 8px;
+      padding: 7px 2px;
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: var(--unseen);
+      color: #d6dffb;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      line-height: 1.15;
+    }
+
+    .grid-cell.mastered {
+      background: rgba(56, 211, 153, 0.24);
+      border-color: rgba(56, 211, 153, 0.6);
+      color: #cbffea;
+    }
+
+    .grid-cell.learning {
+      background: rgba(251, 191, 36, 0.22);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fff2c6;
+    }
+
+    .grid-cell.weak {
+      background: rgba(251, 113, 133, 0.25);
+      border-color: rgba(251, 113, 133, 0.65);
+      color: #ffd5dc;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .settings-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .settings-row:last-child {
+      border-bottom: none;
+    }
+
+    .settings-label {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .settings-desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    select, input[type="number"].small-num {
+      background: rgba(11, 16, 38, 0.7);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 540px) {
+      .app {
+        padding: 18px 16px 22px;
+      }
+      .summary-cards {
+        gap: 8px;
+      }
+      .stat-value {
+        font-size: 1.45rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">🚀</span>
+        <span>Rocket Math</span>
+      </div>
+      <div class="topbar-actions">
+        <a id="btn-all-games" class="btn-ghost" href="index.html" style="text-decoration:none; display:inline-flex; align-items:center;">🎮 All Games</a>
+        <button id="btn-sound" class="btn-ghost" type="button" title="Toggle sound">🔊 Sound On</button>
+        <button id="btn-open-progress" class="btn-ghost" type="button">📊 Progress &amp; Settings</button>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: HOME / LAUNCHPAD -->
+    <section id="screen-home">
+      <h1>Ready for Launch!</h1>
+      <p class="subtitle">
+        Type each multiplication answer from memory. Get a fact right
+        <strong><span id="home-threshold-label">5</span> times in a row</strong> to mark it Remembered.
+        Speed doesn't matter—take your time!
+      </p>
+
+      <div class="summary-cards">
+        <div class="stat-card">
+          <div id="stat-mastered" class="stat-value c-good">0</div>
+          <div class="stat-label">Remembered (of 100)</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-learning" class="stat-value c-warn">0</div>
+          <div class="stat-label">Working On</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-unseen" class="stat-value c-accent">100</div>
+          <div class="stat-label">Not Tried Yet</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Suggested Focus Areas</div>
+        <div id="home-weak-list" class="chip-row"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Flight Settings</div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <div style="font-size:0.88rem; color:var(--muted); margin-bottom:6px; font-weight:700;">Practice Mode</div>
+            <div class="segmented" id="mode-selector">
+              <button type="button" class="seg-btn active" data-mode="smart">🧠 Smart Mix (Recommended)</button>
+              <button type="button" class="seg-btn" data-mode="weak">🎯 Weak Spots Only</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.88rem; color:var(--muted); margin-bottom:6px; font-weight:700;">Questions Per Flight</div>
+            <div class="segmented" id="length-selector">
+              <button type="button" class="seg-btn" data-length="10">10</button>
+              <button type="button" class="seg-btn active" data-length="15">15</button>
+              <button type="button" class="seg-btn" data-length="20">20</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="launch-row">
+        <button id="btn-launch" class="btn-primary" type="button">🚀 Launch Flight</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: ACTIVE PLAY (Never shows 10x10 board) -->
+    <section id="screen-play" class="hidden">
+      <div class="flight-header">
+        <div class="flight-badges">
+          <span id="play-phase-badge" class="pill">Fueling Rocket</span>
+          <span id="play-counter" class="pill">1 / 15</span>
+          <span id="play-streak" class="pill">🔥 0</span>
+        </div>
+        <button id="btn-quit-flight" class="btn-ghost" type="button">End Flight</button>
+      </div>
+
+      <div class="rocket-track" aria-label="Flight progress">
+        <div id="rocket-fill" class="rocket-fill"></div>
+        <span id="rocket-icon" class="rocket-icon">🚀</span>
+        <span class="track-goal">🪐</span>
+      </div>
+
+      <div id="question-box" class="question-box">
+        <div id="fact-progress-tag" class="fact-progress-tag">New Fact (0 / 5)</div>
+        <div class="equation-row">
+          <span id="eq-left">7</span>
+          <span>×</span>
+          <span id="eq-right">8</span>
+          <span>=</span>
+          <input
+            id="answer-input"
+            class="answer-input"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            autocomplete="off"
+            aria-label="Type your answer"
+            maxlength="3"
+          />
+        </div>
+
+        <div class="submit-row">
+          <button id="btn-submit" class="btn-primary" type="button" style="padding:11px 28px; font-size:1rem;">Check Answer ↵</button>
+          <button id="btn-continue" class="btn-secondary hidden" type="button">Got It, Next →</button>
+        </div>
+
+        <div class="feedback-area">
+          <div id="feedback-msg" class="feedback-msg"></div>
+          <div id="feedback-hint" class="feedback-hint"></div>
+        </div>
+      </div>
+
+      <div id="touch-numpad" class="numpad hidden" aria-label="Number keypad">
+        <button type="button" class="num-btn" data-key="1">1</button>
+        <button type="button" class="num-btn" data-key="2">2</button>
+        <button type="button" class="num-btn" data-key="3">3</button>
+        <button type="button" class="num-btn" data-key="4">4</button>
+        <button type="button" class="num-btn" data-key="5">5</button>
+        <button type="button" class="num-btn" data-key="6">6</button>
+        <button type="button" class="num-btn" data-key="7">7</button>
+        <button type="button" class="num-btn" data-key="8">8</button>
+        <button type="button" class="num-btn" data-key="9">9</button>
+        <button type="button" class="num-btn" data-key="back">⌫</button>
+        <button type="button" class="num-btn" data-key="0">0</button>
+        <button type="button" class="num-btn go" data-key="enter">↵</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: MISSION COMPLETE SUMMARY -->
+    <section id="screen-summary" class="hidden">
+      <div class="mission-hero">
+        <div class="mission-emoji">🪐✨</div>
+        <h2>Mission Complete!</h2>
+        <p id="summary-subtitle" class="subtitle"></p>
+      </div>
+
+      <div class="summary-cards">
+        <div class="stat-card">
+          <div id="sum-accuracy" class="stat-value c-accent">0%</div>
+          <div class="stat-label">First-Try Accuracy</div>
+        </div>
+        <div class="stat-card">
+          <div id="sum-newly-mastered" class="stat-value c-good">0</div>
+          <div class="stat-label">Newly Remembered</div>
+        </div>
+        <div class="stat-card">
+          <div id="sum-total-mastered" class="stat-value c-warn">0 / 100</div>
+          <div class="stat-label">Total Remembered</div>
+        </div>
+      </div>
+
+      <div id="sum-details-panel" class="panel">
+        <div class="panel-title">From This Flight</div>
+        <div id="sum-details-body" class="chip-row"></div>
+      </div>
+
+      <div class="launch-row">
+        <button id="btn-fly-again" class="btn-primary" type="button">🚀 Fly Again</button>
+        <button id="btn-summary-progress" class="btn-secondary" type="button">📊 View Progress</button>
+        <button id="btn-summary-home" class="btn-secondary" type="button">🏠 Launchpad</button>
+        <a class="btn-secondary" href="index.html" style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center;">🎮 All Games</a>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: PROGRESS & PARENT SETTINGS (Only visible outside active play) -->
+    <section id="screen-progress" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+        <div>
+          <h2>Progress &amp; Settings</h2>
+          <p class="subtitle" style="margin-top:3px;">10×10 mastery map and practice rules (hidden during flights).</p>
+        </div>
+        <button id="btn-close-progress" class="btn-secondary" type="button">← Back</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">10×10 Mastery Map (Hover any cell for details)</div>
+        <div class="grid-wrap">
+          <div id="mastery-grid" class="mastery-grid"></div>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:rgba(56,211,153,0.5);"></span> Remembered (<span id="legend-threshold">5</span>+ streak)</span>
+          <span class="legend-item"><span class="dot" style="background:rgba(251,191,36,0.5);"></span> Working On (1–4 streak)</span>
+          <span class="legend-item"><span class="dot" style="background:rgba(251,113,133,0.55);"></span> Needs Practice (missed)</span>
+          <span class="legend-item"><span class="dot" style="background:var(--unseen);"></span> Not Tried Yet</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Weakest Facts Right Now</div>
+        <div id="progress-weak-list" class="chip-row"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Practice Rules &amp; Controls</div>
+        <div class="settings-row">
+          <div>
+            <div class="settings-label">Correct answers needed to remember</div>
+            <div class="settings-desc">Consecutive correct answers (response time is ignored).</div>
+          </div>
+          <select id="setting-threshold">
+            <option value="3">3 in a row</option>
+            <option value="4">4 in a row</option>
+            <option value="5" selected>5 in a row</option>
+            <option value="7">7 in a row</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div class="settings-label">Show on-screen number pad</div>
+            <div class="settings-desc">Helpful for tablets or touchscreens (keyboard always works).</div>
+          </div>
+          <select id="setting-numpad">
+            <option value="off">Off (Keyboard only)</option>
+            <option value="on">On (Show keypad)</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div class="settings-label">Reset saved progress</div>
+            <div class="settings-desc">Clears all tracked history from this browser.</div>
+          </div>
+          <button id="btn-reset-progress" class="btn-danger" type="button">Reset All Progress</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="smart_engine.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const { createDefaultState, loadState, saveState, SmartEngine, buildHint } = window.MultEngine;
+
+      /* =====================================================================
+         GENTLE SOUND EFFECTS (Web Audio API - zero external files)
+         ===================================================================== */
+      let audioCtx = null;
+      function playTone(type) {
+        if (!state.settings.soundOn) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (type === "good") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.14);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.start(now);
+            osc.stop(now + 0.23);
+          } else if (type === "bad") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.exponentialRampToValueAtTime(175, now + 0.18);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.start(now);
+            osc.stop(now + 0.23);
+          } else if (type === "win") {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((freq, idx) => {
+              const o = audioCtx.createOscillator();
+              const g = audioCtx.createGain();
+              o.type = "triangle";
+              o.connect(g);
+              g.connect(audioCtx.destination);
+              const t0 = now + idx * 0.09;
+              o.frequency.setValueAtTime(freq, t0);
+              g.gain.setValueAtTime(0.1, t0);
+              g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.25);
+              o.start(t0);
+              o.stop(t0 + 0.26);
+            });
+          }
+        } catch {
+          // Audio optional
+        }
+      }
+
+      /* =====================================================================
+         APPLICATION STATE & DOM REFERENCES
+         ===================================================================== */
+      let state = loadState();
+      let activeSession = null;
+      let awaitingAck = false;
+      let lockUntil = 0;
+
+      const screens = {
+        home: document.getElementById("screen-home"),
+        play: document.getElementById("screen-play"),
+        summary: document.getElementById("screen-summary"),
+        progress: document.getElementById("screen-progress")
+      };
+
+      const el = {
+        btnAllGames: document.getElementById("btn-all-games"),
+        btnSound: document.getElementById("btn-sound"),
+        btnOpenProgress: document.getElementById("btn-open-progress"),
+        homeThresholdLabel: document.getElementById("home-threshold-label"),
+        statMastered: document.getElementById("stat-mastered"),
+        statLearning: document.getElementById("stat-learning"),
+        statUnseen: document.getElementById("stat-unseen"),
+        homeWeakList: document.getElementById("home-weak-list"),
+        modeSelector: document.getElementById("mode-selector"),
+        lengthSelector: document.getElementById("length-selector"),
+        btnLaunch: document.getElementById("btn-launch"),
+
+        playPhaseBadge: document.getElementById("play-phase-badge"),
+        playCounter: document.getElementById("play-counter"),
+        playStreak: document.getElementById("play-streak"),
+        btnQuitFlight: document.getElementById("btn-quit-flight"),
+        rocketFill: document.getElementById("rocket-fill"),
+        rocketIcon: document.getElementById("rocket-icon"),
+        questionBox: document.getElementById("question-box"),
+        factProgressTag: document.getElementById("fact-progress-tag"),
+        eqLeft: document.getElementById("eq-left"),
+        eqRight: document.getElementById("eq-right"),
+        answerInput: document.getElementById("answer-input"),
+        btnSubmit: document.getElementById("btn-submit"),
+        btnContinue: document.getElementById("btn-continue"),
+        feedbackMsg: document.getElementById("feedback-msg"),
+        feedbackHint: document.getElementById("feedback-hint"),
+        touchNumpad: document.getElementById("touch-numpad"),
+
+        summarySubtitle: document.getElementById("summary-subtitle"),
+        sumAccuracy: document.getElementById("sum-accuracy"),
+        sumNewlyMastered: document.getElementById("sum-newly-mastered"),
+        sumTotalMastered: document.getElementById("sum-total-mastered"),
+        sumDetailsBody: document.getElementById("sum-details-body"),
+        btnFlyAgain: document.getElementById("btn-fly-again"),
+        btnSummaryProgress: document.getElementById("btn-summary-progress"),
+        btnSummaryHome: document.getElementById("btn-summary-home"),
+
+        btnCloseProgress: document.getElementById("btn-close-progress"),
+        masteryGrid: document.getElementById("mastery-grid"),
+        legendThreshold: document.getElementById("legend-threshold"),
+        progressWeakList: document.getElementById("progress-weak-list"),
+        settingThreshold: document.getElementById("setting-threshold"),
+        settingNumpad: document.getElementById("setting-numpad"),
+        btnResetProgress: document.getElementById("btn-reset-progress")
+      };
+
+      let returnScreenFromProgress = "home";
+
+      function showScreen(name) {
+        Object.entries(screens).forEach(([k, node]) => {
+          node.classList.toggle("hidden", k !== name);
+        });
+        // Hide navigation and progress shortcuts while actively playing
+        el.btnOpenProgress.classList.toggle("hidden", name === "play" || name === "progress");
+        el.btnAllGames.classList.toggle("hidden", name === "play");
+      }
+
+      /* =====================================================================
+         RENDER HOME & PROGRESS SCREENS
+         ===================================================================== */
+      function renderSoundButton() {
+        el.btnSound.textContent = state.settings.soundOn ? "🔊 Sound On" : "🔇 Sound Off";
+      }
+
+      function renderHome() {
+        const sum = SmartEngine.getSummary(state);
+        const t = state.settings.masteryThreshold;
+
+        el.homeThresholdLabel.textContent = t;
+        el.statMastered.textContent = sum.mastered;
+        el.statLearning.textContent = sum.learningAndWeak;
+        el.statUnseen.textContent = sum.unseen;
+
+        // Mode & length active buttons
+        el.modeSelector.querySelectorAll(".seg-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.mode === state.settings.mode);
+        });
+        el.lengthSelector.querySelectorAll(".seg-btn").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.length) === state.settings.roundLength);
+        });
+
+        // Weakest facts preview (home only)
+        const weakest = SmartEngine.getWeakestFacts(state, 8);
+        el.homeWeakList.innerHTML = "";
+        if (weakest.length === 0) {
+          const msg = document.createElement("span");
+          msg.className = "subtitle";
+          msg.style.margin = "0";
+          msg.textContent = sum.mastered === 100
+            ? "All 100 facts are Remembered! Flights will keep your memory sharp."
+            : "No trouble spots yet — launch a flight to start building your map!";
+          el.homeWeakList.appendChild(msg);
+        } else {
+          weakest.forEach((f) => {
+            const chip = document.createElement("span");
+            const isWeak = f.wrong > 0 && f.streak === 0;
+            chip.className = `fact-chip ${isWeak ? "" : "learning"}`;
+            chip.textContent = `${f.a} × ${f.b} (${f.streak}/${t})`;
+            el.homeWeakList.appendChild(chip);
+          });
+        }
+      }
+
+      function renderProgress() {
+        const t = state.settings.masteryThreshold;
+        el.legendThreshold.textContent = t;
+        el.settingThreshold.value = String(t);
+        el.settingNumpad.value = state.settings.showNumpad ? "on" : "off";
+
+        // Build 10x10 grid
+        const grid = el.masteryGrid;
+        grid.innerHTML = "";
+
+        const corner = document.createElement("div");
+        corner.className = "grid-head";
+        corner.textContent = "×";
+        grid.appendChild(corner);
+
+        for (let b = 1; b <= 10; b++) {
+          const head = document.createElement("div");
+          head.className = "grid-head";
+          head.textContent = b;
+          grid.appendChild(head);
+        }
+
+        for (let a = 1; a <= 10; a++) {
+          const rowHead = document.createElement("div");
+          rowHead.className = "grid-head";
+          rowHead.textContent = a;
+          grid.appendChild(rowHead);
+
+          for (let b = 1; b <= 10; b++) {
+            const fact = state.facts[`${a}x${b}`];
+            const cls = SmartEngine.classify(fact, t);
+            const cell = document.createElement("div");
+            cell.className = `grid-cell ${cls === "unseen" ? "" : cls}`;
+            cell.innerHTML = `${a}×${b}<br><span style="opacity:0.8;font-weight:600;">${fact.streak}/${t}</span>`;
+            cell.title = `${a} × ${b} = ${a * b}\nStreak: ${fact.streak}/${t}\nCorrect: ${fact.correct} | Missed: ${fact.wrong}`;
+            grid.appendChild(cell);
+          }
+        }
+
+        // Weakest facts list
+        const weakest = SmartEngine.getWeakestFacts(state, 14);
+        el.progressWeakList.innerHTML = "";
+        if (weakest.length === 0) {
+          const msg = document.createElement("span");
+          msg.className = "subtitle";
+          msg.style.margin = "0";
+          msg.textContent = "No weak facts recorded yet.";
+          el.progressWeakList.appendChild(msg);
+        } else {
+          weakest.forEach((f) => {
+            const chip = document.createElement("span");
+            const isWeak = f.wrong > 0 && f.streak === 0;
+            chip.className = `fact-chip ${isWeak ? "" : "learning"}`;
+            chip.textContent = `${f.a} × ${f.b} • ${f.streak}/${t} (${f.wrong} miss${f.wrong === 1 ? "" : "es"})`;
+            el.progressWeakList.appendChild(chip);
+          });
+        }
+      }
+
+      /* =====================================================================
+         FLIGHT SESSION LOGIC (Option 4: Rocket Launch)
+         ===================================================================== */
+      function startFlight() {
+        activeSession = {
+          totalMain: state.settings.roundLength,
+          mainAnswered: 0,
+          firstTryCorrect: 0,
+          streak: 0,
+          phase: "main", // "main" | "retry"
+          recentKeys: [],
+          inRoundRequeue: [], // { key, dueAtTurn }
+          retryKeys: [],      // unique keys missed in main phase still needing redemption
+          newlyMasteredKeys: new Set(),
+          missedKeys: new Set(),
+          currentFact: null
+        };
+
+        el.touchNumpad.classList.toggle("hidden", !state.settings.showNumpad);
+        showScreen("play");
+        nextQuestion();
+      }
+
+      function updateTrackUI() {
+        const s = activeSession;
+        const pct = Math.min(100, Math.round((s.mainAnswered / s.totalMain) * 100));
+        el.rocketFill.style.width = `${pct}%`;
+        // Move rocket smoothly across available track
+        el.rocketIcon.style.transform = `translateX(${Math.round(pct * 2.2)}px)`;
+
+        el.playStreak.textContent = `🔥 ${s.streak}`;
+        if (s.phase === "main") {
+          el.playPhaseBadge.textContent = "Fueling Rocket";
+          el.playPhaseBadge.classList.remove("retry-mode");
+          el.playCounter.textContent = `${Math.min(s.mainAnswered + 1, s.totalMain)} / ${s.totalMain}`;
+        } else {
+          el.playPhaseBadge.textContent = "Fix Fuel Leaks (Retry)";
+          el.playPhaseBadge.classList.add("retry-mode");
+          el.playCounter.textContent = `${s.retryKeys.length} left`;
+        }
+      }
+
+      function nextQuestion() {
+        const s = activeSession;
+        awaitingAck = false;
+
+        // Check if main phase is complete
+        if (s.phase === "main" && s.mainAnswered >= s.totalMain) {
+          if (s.retryKeys.length > 0) {
+            s.phase = "retry";
+          } else {
+            finishFlight();
+            return;
+          }
+        }
+
+        // Check if retry phase is complete
+        if (s.phase === "retry" && s.retryKeys.length === 0) {
+          finishFlight();
+          return;
+        }
+
+        let fact;
+        if (s.phase === "main") {
+          fact = SmartEngine.pickNextFact(state, s.recentKeys, s.inRoundRequeue);
+        } else {
+          const nextKey = s.retryKeys[0];
+          fact = state.facts[nextKey];
+        }
+
+        s.currentFact = fact;
+        s.recentKeys.push(`${fact.a}x${fact.b}`);
+
+        // Update UI
+        updateTrackUI();
+        const t = state.settings.masteryThreshold;
+        const cls = SmartEngine.classify(fact, t);
+        const statusText =
+          cls === "mastered" ? "Remembered Check" :
+          cls === "weak" ? "Needs Practice" :
+          cls === "learning" ? "Almost There" : "New Fact";
+
+        el.factProgressTag.textContent = `${statusText} • ${Math.min(fact.streak, t)} / ${t}`;
+        el.eqLeft.textContent = fact.a;
+        el.eqRight.textContent = fact.b;
+
+        el.questionBox.classList.remove("state-good", "state-bad");
+        el.feedbackMsg.textContent = "";
+        el.feedbackHint.textContent = "";
+        el.btnSubmit.classList.remove("hidden");
+        el.btnContinue.classList.add("hidden");
+
+        el.answerInput.disabled = false;
+        el.answerInput.value = "";
+        el.answerInput.focus();
+      }
+
+      function submitAnswer() {
+        if (awaitingAck || Date.now() < lockUntil) return;
+        const raw = el.answerInput.value.trim();
+        if (raw === "") {
+          el.answerInput.focus();
+          return;
+        }
+
+        const typed = Number(raw);
+        if (!Number.isFinite(typed)) return;
+
+        const s = activeSession;
+        const fact = s.currentFact;
+        const key = `${fact.a}x${fact.b}`;
+        const expected = fact.a * fact.b;
+        const isCorrect = typed === expected;
+
+        if (s.phase === "main") {
+          s.mainAnswered += 1;
+          if (isCorrect) s.firstTryCorrect += 1;
+        }
+
+        const outcome = SmartEngine.recordAnswer(state, fact, isCorrect);
+        const t = state.settings.masteryThreshold;
+
+        if (isCorrect) {
+          s.streak += 1;
+          playTone("good");
+          el.questionBox.classList.add("state-good");
+
+          if (s.phase === "retry") {
+            s.retryKeys.shift();
+          } else {
+            // Also clear from retry list if they redeemed it later in the main flight
+            s.retryKeys = s.retryKeys.filter((k) => k !== key);
+          }
+
+          if (outcome.newlyMastered) {
+            s.newlyMasteredKeys.add(key);
+            el.feedbackMsg.textContent = `🌟 ${fact.a} × ${fact.b} = ${expected}! Remembered (${fact.streak}/${t})!`;
+          } else {
+            el.feedbackMsg.textContent = `✅ Correct! (${Math.min(fact.streak, t)}/${t} toward remembered)`;
+          }
+          el.feedbackHint.textContent = "";
+          el.answerInput.disabled = true;
+          updateTrackUI();
+
+          // Brief pause so the kid feels the positive feedback, then auto-advance
+          awaitingAck = true;
+          setTimeout(() => {
+            if (activeSession === s) nextQuestion();
+          }, 700);
+        } else {
+          s.streak = 0;
+          s.missedKeys.add(key);
+          playTone("bad");
+          el.questionBox.classList.add("state-bad");
+
+          if (s.phase === "main") {
+            // Schedule a retry in 3 turns during this flight AND add to retry-leaks phase if still needed
+            if (!s.inRoundRequeue.some((q) => q.key === key)) {
+              s.inRoundRequeue.push({ key, dueAtTurn: state.turn + 3 });
+            }
+            if (!s.retryKeys.includes(key)) {
+              s.retryKeys.push(key);
+            }
+          } else {
+            // Move to back of retry queue so they try again after any other missed ones
+            s.retryKeys.shift();
+            s.retryKeys.push(key);
+          }
+
+          el.feedbackMsg.textContent = `${fact.a} × ${fact.b} = ${expected} (you typed ${typed})`;
+          el.feedbackHint.textContent = buildHint(fact.a, fact.b);
+
+          el.answerInput.disabled = true;
+          el.btnSubmit.classList.add("hidden");
+          el.btnContinue.classList.remove("hidden");
+          awaitingAck = true;
+          // Small debounce prevents accidental double-Enter from skipping the correction
+          lockUntil = Date.now() + 300;
+          el.btnContinue.focus();
+          updateTrackUI();
+        }
+      }
+
+      function acknowledgeCorrection() {
+        if (!awaitingAck || Date.now() < lockUntil) return;
+        nextQuestion();
+      }
+
+      function finishFlight() {
+        const s = activeSession;
+        playTone("win");
+
+        const acc = s.mainAnswered > 0 ? Math.round((s.firstTryCorrect / s.mainAnswered) * 100) : 100;
+        const summary = SmartEngine.getSummary(state);
+        const t = state.settings.masteryThreshold;
+
+        el.summarySubtitle.textContent =
+          acc === 100
+            ? "Flawless launch! Every answer on target."
+            : "Great landing! Any tricky facts have been marked for extra practice.";
+
+        el.sumAccuracy.textContent = `${acc}%`;
+        el.sumNewlyMastered.textContent = String(s.newlyMasteredKeys.size);
+        el.sumTotalMastered.textContent = `${summary.mastered} / 100`;
+
+        el.sumDetailsBody.innerHTML = "";
+        if (s.newlyMasteredKeys.size === 0 && s.missedKeys.size === 0) {
+          const msg = document.createElement("span");
+          msg.className = "subtitle";
+          msg.style.margin = "0";
+          msg.textContent = `Solid flight! Keep going to push more facts to ${t} in a row.`;
+          el.sumDetailsBody.appendChild(msg);
+        } else {
+          s.newlyMasteredKeys.forEach((key) => {
+            const f = state.facts[key];
+            const chip = document.createElement("span");
+            chip.className = "fact-chip";
+            chip.style.background = "var(--good-bg)";
+            chip.style.color = "#cbffea";
+            chip.style.borderColor = "rgba(56,211,153,0.5)";
+            chip.textContent = `🌟 ${f.a} × ${f.b} Remembered!`;
+            el.sumDetailsBody.appendChild(chip);
+          });
+          s.missedKeys.forEach((key) => {
+            const f = state.facts[key];
+            const chip = document.createElement("span");
+            chip.className = "fact-chip";
+            chip.textContent = `Needs Practice: ${f.a} × ${f.b} (${f.streak}/${t})`;
+            el.sumDetailsBody.appendChild(chip);
+          });
+        }
+
+        activeSession = null;
+        showScreen("summary");
+      }
+
+      /* =====================================================================
+         EVENT WIRING
+         ===================================================================== */
+      el.btnSound.addEventListener("click", () => {
+        state.settings.soundOn = !state.settings.soundOn;
+        saveState(state);
+        renderSoundButton();
+      });
+
+      el.modeSelector.addEventListener("click", (e) => {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        state.settings.mode = btn.dataset.mode;
+        saveState(state);
+        renderHome();
+      });
+
+      el.lengthSelector.addEventListener("click", (e) => {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        state.settings.roundLength = Number(btn.dataset.length);
+        saveState(state);
+        renderHome();
+      });
+
+      el.btnLaunch.addEventListener("click", startFlight);
+      el.btnFlyAgain.addEventListener("click", startFlight);
+
+      el.btnQuitFlight.addEventListener("click", () => {
+        activeSession = null;
+        renderHome();
+        showScreen("home");
+      });
+
+      el.btnSubmit.addEventListener("click", submitAnswer);
+      el.btnContinue.addEventListener("click", acknowledgeCorrection);
+
+      // Keep numeric input clean (digits only)
+      el.answerInput.addEventListener("input", () => {
+        el.answerInput.value = el.answerInput.value.replace(/[^0-9]/g, "");
+      });
+
+      el.answerInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submitAnswer();
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (screens.play.classList.contains("hidden")) return;
+        if (e.key === "Enter" && awaitingAck && !el.btnContinue.classList.contains("hidden")) {
+          e.preventDefault();
+          acknowledgeCorrection();
+        }
+      });
+
+      el.touchNumpad.addEventListener("click", (e) => {
+        const btn = e.target.closest(".num-btn");
+        if (!btn) return;
+        const key = btn.dataset.key;
+        if (key === "enter") {
+          if (awaitingAck && !el.btnContinue.classList.contains("hidden")) {
+            acknowledgeCorrection();
+          } else {
+            submitAnswer();
+          }
+          return;
+        }
+        if (el.answerInput.disabled) return;
+        if (key === "back") {
+          el.answerInput.value = el.answerInput.value.slice(0, -1);
+        } else if (el.answerInput.value.length < 3) {
+          el.answerInput.value += key;
+        }
+        el.answerInput.focus();
+      });
+
+      el.btnOpenProgress.addEventListener("click", () => {
+        returnScreenFromProgress = screens.summary.classList.contains("hidden") ? "home" : "summary";
+        renderProgress();
+        showScreen("progress");
+      });
+
+      el.btnSummaryProgress.addEventListener("click", () => {
+        returnScreenFromProgress = "summary";
+        renderProgress();
+        showScreen("progress");
+      });
+
+      el.btnSummaryHome.addEventListener("click", () => {
+        renderHome();
+        showScreen("home");
+      });
+
+      el.btnCloseProgress.addEventListener("click", () => {
+        renderHome();
+        showScreen(returnScreenFromProgress);
+      });
+
+      el.settingThreshold.addEventListener("change", () => {
+        state.settings.masteryThreshold = Number(el.settingThreshold.value);
+        saveState(state);
+        renderProgress();
+        renderHome();
+      });
+
+      el.settingNumpad.addEventListener("change", () => {
+        state.settings.showNumpad = el.settingNumpad.value === "on";
+        saveState(state);
+      });
+
+      el.btnResetProgress.addEventListener("click", () => {
+        if (!confirm("Reset all multiplication progress? This cannot be undone.")) return;
+        const preservedSettings = { ...state.settings };
+        state = createDefaultState();
+        state.settings = preservedSettings;
+        saveState(state);
+        renderProgress();
+        renderHome();
+      });
+
+      // Initialize
+      renderSoundButton();
+      renderHome();
+      showScreen("home");
+    })();
+  </script>
+</body>
+</html>
