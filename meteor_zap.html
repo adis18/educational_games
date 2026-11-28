@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Space Meteor Zap — 2×2 to 9×9</title>
+  <style>
+    :root {
+      --bg-top: #060919;
+      --bg-bottom: #111c3d;
+      --card: rgba(18, 28, 62, 0.94);
+      --card-border: #2c4382;
+      --text: #f3f7ff;
+      --muted: #9eb1e6;
+      --accent: #38bdf8;
+      --accent-strong: #2563eb;
+      --laser: #34d399;
+      --good: #34d399;
+      --good-bg: rgba(52, 211, 153, 0.15);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.15);
+      --bad: #fb7185;
+      --bad-bg: rgba(251, 113, 133, 0.17);
+      --unseen: #263563;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      color: var(--text);
+      background: radial-gradient(circle at 50% 10%, #1a2d66 0%, var(--bg-top) 50%, var(--bg-bottom) 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 740px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      padding: 22px 24px 26px;
+      backdrop-filter: blur(8px);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    header.topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.25rem;
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    button, a.btn-link {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: transform 0.08s ease, background-color 0.15s ease, filter 0.15s ease;
+    }
+
+    button:active, a.btn-link:active {
+      transform: scale(0.97);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      padding: 8px 13px;
+      font-size: 0.9rem;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: #051329;
+      padding: 13px 22px;
+      font-size: 1.06rem;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.28);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.07);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      padding: 12px 18px;
+      font-size: 0.98rem;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.17);
+    }
+
+    .btn-danger {
+      background: rgba(251, 113, 133, 0.18);
+      color: #ffd1d9;
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+
+    h1, h2 {
+      margin: 0;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-top: 6px;
+      font-size: 0.96rem;
+      line-height: 1.45;
+    }
+
+    .summary-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .stat-card {
+      background: rgba(6, 9, 25, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 14px 12px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.7rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      margin-top: 5px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .c-good { color: var(--good); }
+    .c-warn { color: var(--warn); }
+    .c-accent { color: var(--accent); }
+
+    .panel {
+      background: rgba(6, 9, 25, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      font-size: 0.88rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .segmented {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .seg-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 9px 14px;
+      font-size: 0.92rem;
+      border-radius: 10px;
+    }
+
+    .seg-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .launch-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .launch-row .btn-primary {
+      flex: 1;
+      min-width: 210px;
+    }
+
+    /* ACTIVE WAVE ARENA */
+    .wave-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .wave-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .pill.retry-mode {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+    }
+
+    .sky-arena {
+      position: relative;
+      height: 290px;
+      border-radius: 20px;
+      border: 2px solid rgba(56, 189, 248, 0.25);
+      background:
+        radial-gradient(2px 2px at 15% 20%, rgba(255, 255, 255, 0.65), transparent),
+        radial-gradient(2px 2px at 35% 12%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(1.5px 1.5px at 72% 25%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(2px 2px at 85% 42%, rgba(255, 255, 255, 0.45), transparent),
+        radial-gradient(1.5px 1.5px at 22% 58%, rgba(255, 255, 255, 0.4), transparent),
+        radial-gradient(2px 2px at 60% 50%, rgba(255, 255, 255, 0.4), transparent),
+        linear-gradient(180deg, #040714 0%, #0b1638 75%, #112454 100%);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .laser-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .meteor-node {
+      position: absolute;
+      top: 12%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.12s ease;
+    }
+
+    .meteor-rock {
+      background: radial-gradient(circle at 30% 30%, #fb923c, #ea580c 55%, #7c2d12 100%);
+      border: 2px solid rgba(254, 215, 170, 0.65);
+      box-shadow: 0 0 26px rgba(251, 146, 60, 0.55);
+      border-radius: 22px;
+      padding: 12px 22px;
+      font-size: clamp(1.7rem, 5vw, 2.3rem);
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+    }
+
+    .meteor-node.fast-check .meteor-rock {
+      background: radial-gradient(circle at 30% 30%, #38bdf8, #0284c7 58%, #1e3a8a 100%);
+      border-color: rgba(186, 230, 253, 0.75);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.5);
+    }
+
+    .meteor-node.shielded .meteor-rock {
+      box-shadow: 0 0 28px rgba(52, 211, 153, 0.7);
+      border-color: #6ee7b7;
+    }
+
+    .meteor-badge {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(6, 9, 25, 0.85);
+      color: var(--warn);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      margin-bottom: 5px;
+      white-space: nowrap;
+    }
+
+    .meteor-node.fast-check .meteor-badge {
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .boom-fx {
+      position: absolute;
+      z-index: 5;
+      font-size: 2.8rem;
+      transform: translate(-50%, -50%) scale(0.8);
+      pointer-events: none;
+      opacity: 0;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .boom-fx.active {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.25);
+    }
+
+    .planet-shield {
+      position: absolute;
+      left: 50%;
+      bottom: -52px;
+      transform: translateX(-50%);
+      width: 82%;
+      max-width: 520px;
+      height: 112px;
+      border-radius: 50%;
+      border-top: 3px solid rgba(56, 189, 248, 0.65);
+      background: radial-gradient(circle at 50% 80%, rgba(37, 99, 235, 0.45), rgba(56, 189, 248, 0.08) 70%, transparent 100%);
+      box-shadow: 0 -8px 25px rgba(56, 189, 248, 0.22);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .planet-shield.holding {
+      border-top-color: var(--good);
+      box-shadow: 0 -10px 30px rgba(52, 211, 153, 0.45);
+    }
+
+    .turret {
+      position: absolute;
+      left: 50%;
+      bottom: 8px;
+      transform: translateX(-50%);
+      font-size: 1.9rem;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .shield-status {
+      position: absolute;
+      left: 50%;
+      bottom: 42px;
+      transform: translateX(-50%);
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #a7f3d0;
+      background: rgba(6, 9, 25, 0.78);
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      z-index: 4;
+      white-space: nowrap;
+    }
+
+    .controls-box {
+      background: rgba(6, 9, 25, 0.5);
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 16px;
+      text-align: center;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .controls-box.state-good {
+      border-color: var(--good);
+      background: var(--good-bg);
+    }
+
+    .controls-box.state-bad {
+      border-color: var(--bad);
+      background: var(--bad-bg);
+    }
+
+    .fire-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .answer-input {
+      width: 136px;
+      font-family: inherit;
+      font-size: 2rem;
+      font-weight: 800;
+      text-align: center;
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid rgba(56, 189, 248, 0.65);
+      border-radius: 14px;
+      padding: 8px 10px;
+      outline: none;
+    }
+
+    .answer-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.22);
+    }
+
+    .feedback-area {
+      margin-top: 12px;
+      min-height: 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .feedback-msg {
+      font-size: 1.06rem;
+      font-weight: 800;
+    }
+
+    .feedback-hint {
+      font-size: 0.92rem;
+      color: var(--muted);
+      max-width: 460px;
+      line-height: 1.4;
+    }
+
+    .numpad {
+      margin: 14px auto 0;
+      max-width: 280px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .num-btn {
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text);
+      font-size: 1.3rem;
+      padding: 12px 0;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+    }
+
+    .num-btn.go {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: #051329;
+    }
+
+    /* Chips & Progress Grid */
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .fact-chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      background: var(--bad-bg);
+      color: #ffd5dc;
+      border: 1px solid rgba(251, 113, 133, 0.35);
+    }
+
+    .fact-chip.learning {
+      background: var(--warn-bg);
+      color: #ffeab3;
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .grid-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+
+    .mastery-grid {
+      display: grid;
+      grid-template-columns: 32px repeat(8, minmax(40px, 1fr));
+      gap: 4px;
+      min-width: 380px;
+    }
+
+    .grid-head {
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--muted);
+      padding: 6px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .grid-cell {
+      border-radius: 8px;
+      padding: 7px 2px;
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: var(--unseen);
+      color: #d6dffb;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      line-height: 1.15;
+    }
+
+    .grid-cell.mastered {
+      background: rgba(52, 211, 153, 0.24);
+      border-color: rgba(52, 211, 153, 0.6);
+      color: #cbffea;
+    }
+
+    .grid-cell.learning {
+      background: rgba(251, 191, 36, 0.22);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fff2c6;
+    }
+
+    .grid-cell.weak {
+      background: rgba(251, 113, 133, 0.25);
+      border-color: rgba(251, 113, 133, 0.65);
+      color: #ffd5dc;
+    }
+
+    .settings-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .settings-row:last-child {
+      border-bottom: none;
+    }
+
+    select {
+      background: rgba(6, 9, 25, 0.75);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 540px) {
+      .app {
+        padding: 16px 14px 20px;
+      }
+      .sky-arena {
+        height: 245px;
+      }
+      .summary-cards {
+        gap: 8px;
+      }
+      .stat-value {
+        font-size: 1.4rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span style="font-size:1.5rem;">☄️</span>
+        <span>Space Meteor Zap</span>
+      </div>
+      <div class="topbar-actions">
+        <a id="btn-all-games" class="btn-ghost btn-link" href="index.html">🎮 All Games</a>
+        <button id="btn-sound" class="btn-ghost" type="button">🔊 Sound On</button>
+        <button id="btn-open-progress" class="btn-ghost" type="button">📊 Progress &amp; Settings</button>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: COMMAND DECK -->
+    <section id="screen-home">
+      <h1>Defend the Planet!</h1>
+      <p class="subtitle">
+        Type the answer and press <strong>Enter</strong> to fire your laser and zap incoming meteors.
+        Facts you're still learning drift down slowly—and the planet shield holds them if you need extra thinking time!
+      </p>
+
+      <div class="summary-cards">
+        <div class="stat-card">
+          <div id="stat-mastered" class="stat-value c-good">0</div>
+          <div class="stat-label">Remembered (of 64)</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-learning" class="stat-value c-warn">0</div>
+          <div class="stat-label">Working On</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-unseen" class="stat-value c-accent">64</div>
+          <div class="stat-label">Not Tried Yet</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Wave Settings</div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <div style="font-size:0.88rem; color:var(--muted); margin-bottom:6px; font-weight:700;">Practice Mode</div>
+            <div class="segmented" id="mode-selector">
+              <button type="button" class="seg-btn active" data-mode="smart">🧠 Smart Mix (Recommended)</button>
+              <button type="button" class="seg-btn" data-mode="weak">🎯 Weak Spots Only</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.88rem; color:var(--muted); margin-bottom:6px; font-weight:700;">Meteors Per Wave</div>
+            <div class="segmented" id="length-selector">
+              <button type="button" class="seg-btn" data-length="10">10</button>
+              <button type="button" class="seg-btn active" data-length="15">15</button>
+              <button type="button" class="seg-btn" data-length="20">20</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="launch-row">
+        <button id="btn-start-wave" class="btn-primary" type="button">☄️ Start Meteor Wave</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: ACTIVE WAVE (No 8x8 board shown) -->
+    <section id="screen-play" class="hidden">
+      <div class="wave-header">
+        <div class="wave-badges">
+          <span id="play-phase-badge" class="pill">Meteor Wave</span>
+          <span id="play-counter" class="pill">1 / 15</span>
+          <span id="play-streak" class="pill">🔥 0</span>
+          <span id="play-zaps" class="pill">⚡ 0 zapped</span>
+        </div>
+        <button id="btn-quit-wave" class="btn-ghost" type="button">End Wave</button>
+      </div>
+
+      <div id="sky-arena" class="sky-arena">
+        <svg id="laser-svg" class="laser-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+
+        <div id="meteor-node" class="meteor-node">
+          <div id="meteor-badge" class="meteor-badge">New Meteor • 0 / 5</div>
+          <div id="meteor-rock" class="meteor-rock">7 × 8</div>
+        </div>
+
+        <div id="boom-fx" class="boom-fx">💥</div>
+        <div id="shield-status" class="shield-status hidden">🛡️ Shield Holding — Take your time!</div>
+        <div id="planet-shield" class="planet-shield"></div>
+        <div class="turret" aria-hidden="true">🛸</div>
+      </div>
+
+      <div id="controls-box" class="controls-box">
+        <div class="fire-row">
+          <input
+            id="answer-input"
+            class="answer-input"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            autocomplete="off"
+            aria-label="Type answer to zap meteor"
+            maxlength="3"
+          />
+          <button id="btn-submit" class="btn-primary" type="button" style="padding:13px 24px;">⚡ Zap ↵</button>
+          <button id="btn-continue" class="btn-secondary hidden" type="button">Got It, Next Meteor →</button>
+        </div>
+
+        <div class="feedback-area">
+          <div id="feedback-msg" class="feedback-msg"></div>
+          <div id="feedback-hint" class="feedback-hint"></div>
+        </div>
+      </div>
+
+      <div id="touch-numpad" class="numpad hidden" aria-label="Number keypad">
+        <button type="button" class="num-btn" data-key="1">1</button>
+        <button type="button" class="num-btn" data-key="2">2</button>
+        <button type="button" class="num-btn" data-key="3">3</button>
+        <button type="button" class="num-btn" data-key="4">4</button>
+        <button type="button" class="num-btn" data-key="5">5</button>
+        <button type="button" class="num-btn" data-key="6">6</button>
+        <button type="button" class="num-btn" data-key="7">7</button>
+        <button type="button" class="num-btn" data-key="8">8</button>
+        <button type="button" class="num-btn" data-key="9">9</button>
+        <button type="button" class="num-btn" data-key="back">⌫</button>
+        <button type="button" class="num-btn" data-key="0">0</button>
+        <button type="button" class="num-btn go" data-key="enter">↵</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: WAVE COMPLETE SUMMARY -->
+    <section id="screen-summary" class="hidden">
+      <div style="text-align:center; padding:8px 0 16px;">
+        <div style="font-size:3.2rem; line-height:1.1; margin-bottom:6px;">🪐⚡🛡️</div>
+        <h2>Wave Cleared!</h2>
+        <p id="summary-subtitle" class="subtitle"></p>
+      </div>
+
+      <div class="summary-cards">
+        <div class="stat-card">
+          <div id="sum-accuracy" class="stat-value c-accent">0%</div>
+          <div class="stat-label">First-Try Accuracy</div>
+        </div>
+        <div class="stat-card">
+          <div id="sum-newly-mastered" class="stat-value c-good">0</div>
+          <div class="stat-label">Newly Remembered</div>
+        </div>
+        <div class="stat-card">
+          <div id="sum-total-mastered" class="stat-value c-warn">0 / 64</div>
+          <div class="stat-label">Total Remembered</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">From This Wave</div>
+        <div id="sum-details-body" class="chip-row"></div>
+      </div>
+
+      <div class="launch-row">
+        <button id="btn-wave-again" class="btn-primary" type="button">☄️ Next Wave</button>
+        <button id="btn-summary-progress" class="btn-secondary" type="button">📊 Progress</button>
+        <a class="btn-secondary btn-link" href="index.html">🎮 All Games</a>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: PROGRESS & SETTINGS -->
+    <section id="screen-progress" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+        <div>
+          <h2>Progress &amp; Settings</h2>
+          <p class="subtitle" style="margin-top:3px;">Shared 2×2 to 9×9 mastery map (hidden during meteor waves).</p>
+        </div>
+        <button id="btn-close-progress" class="btn-secondary" type="button">← Back</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">8×8 Mastery Map (Hover any cell for details)</div>
+        <div class="grid-wrap">
+          <div id="mastery-grid" class="mastery-grid"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Weakest Facts Right Now</div>
+        <div id="progress-weak-list" class="chip-row"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Practice Rules &amp; Controls</div>
+        <div class="settings-row">
+          <div>
+            <div style="font-weight:700;">Correct answers needed to remember</div>
+            <div class="subtitle" style="margin-top:2px; font-size:0.82rem;">Consecutive correct answers (response time is ignored).</div>
+          </div>
+          <select id="setting-threshold">
+            <option value="3">3 in a row</option>
+            <option value="4">4 in a row</option>
+            <option value="5" selected>5 in a row</option>
+            <option value="7">7 in a row</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div style="font-weight:700;">Show on-screen number pad</div>
+            <div class="subtitle" style="margin-top:2px; font-size:0.82rem;">Helpful for tablets or touchscreens (keyboard always works).</div>
+          </div>
+          <select id="setting-numpad">
+            <option value="off">Off (Keyboard only)</option>
+            <option value="on">On (Show keypad)</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div style="font-weight:700;">Reset saved progress</div>
+            <div class="subtitle" style="margin-top:2px; font-size:0.82rem;">Clears all tracked multiplication history across games.</div>
+          </div>
+          <button id="btn-reset-progress" class="btn-danger" type="button">Reset All Progress</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="smart_engine.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const { createDefaultState, loadState, saveState, SmartEngine, buildHint } = window.MultEngine;
+
+      let audioCtx = null;
+      function playTone(type) {
+        if (!state.settings.soundOn) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const now = audioCtx.currentTime;
+
+          if (type === "zap") {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sawtooth";
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(760, now);
+            osc.frequency.exponentialRampToValueAtTime(220, now + 0.16);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.start(now);
+            osc.stop(now + 0.19);
+          } else if (type === "bad") {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(230, now);
+            osc.frequency.exponentialRampToValueAtTime(160, now + 0.18);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.start(now);
+            osc.stop(now + 0.23);
+          } else if (type === "win") {
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+              const o = audioCtx.createOscillator();
+              const g = audioCtx.createGain();
+              o.type = "triangle";
+              o.connect(g);
+              g.connect(audioCtx.destination);
+              const t0 = now + idx * 0.09;
+              o.frequency.setValueAtTime(freq, t0);
+              g.gain.setValueAtTime(0.1, t0);
+              g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.25);
+              o.start(t0);
+              o.stop(t0 + 0.26);
+            });
+          }
+        } catch {
+          // Optional
+        }
+      }
+
+      let state = loadState();
+      let activeSession = null;
+      let awaitingAck = false;
+      let lockUntil = 0;
+      let animFrameId = null;
+      let returnScreen = "home";
+
+      const screens = {
+        home: document.getElementById("screen-home"),
+        play: document.getElementById("screen-play"),
+        summary: document.getElementById("screen-summary"),
+        progress: document.getElementById("screen-progress")
+      };
+
+      const el = {
+        btnAllGames: document.getElementById("btn-all-games"),
+        btnSound: document.getElementById("btn-sound"),
+        btnOpenProgress: document.getElementById("btn-open-progress"),
+
+        statMastered: document.getElementById("stat-mastered"),
+        statLearning: document.getElementById("stat-learning"),
+        statUnseen: document.getElementById("stat-unseen"),
+        modeSelector: document.getElementById("mode-selector"),
+        lengthSelector: document.getElementById("length-selector"),
+
+        playPhaseBadge: document.getElementById("play-phase-badge"),
+        playCounter: document.getElementById("play-counter"),
+        playStreak: document.getElementById("play-streak"),
+        playZaps: document.getElementById("play-zaps"),
+
+        laserSvg: document.getElementById("laser-svg"),
+        meteorNode: document.getElementById("meteor-node"),
+        meteorBadge: document.getElementById("meteor-badge"),
+        meteorRock: document.getElementById("meteor-rock"),
+        boomFx: document.getElementById("boom-fx"),
+        shieldStatus: document.getElementById("shield-status"),
+        planetShield: document.getElementById("planet-shield"),
+
+        controlsBox: document.getElementById("controls-box"),
+        answerInput: document.getElementById("answer-input"),
+        btnSubmit: document.getElementById("btn-submit"),
+        btnContinue: document.getElementById("btn-continue"),
+        feedbackMsg: document.getElementById("feedback-msg"),
+        feedbackHint: document.getElementById("feedback-hint"),
+        touchNumpad: document.getElementById("touch-numpad"),
+
+        summarySubtitle: document.getElementById("summary-subtitle"),
+        sumAccuracy: document.getElementById("sum-accuracy"),
+        sumNewlyMastered: document.getElementById("sum-newly-mastered"),
+        sumTotalMastered: document.getElementById("sum-total-mastered"),
+        sumDetailsBody: document.getElementById("sum-details-body"),
+
+        masteryGrid: document.getElementById("mastery-grid"),
+        progressWeakList: document.getElementById("progress-weak-list"),
+        settingThreshold: document.getElementById("setting-threshold"),
+        settingNumpad: document.getElementById("setting-numpad")
+      };
+
+      function showScreen(name) {
+        Object.entries(screens).forEach(([k, node]) => {
+          node.classList.toggle("hidden", k !== name);
+        });
+        el.btnOpenProgress.classList.toggle("hidden", name === "play" || name === "progress");
+        el.btnAllGames.classList.toggle("hidden", name === "play");
+      }
+
+      function renderSound() {
+        el.btnSound.textContent = state.settings.soundOn ? "🔊 Sound On" : "🔇 Sound Off";
+      }
+
+      function renderHome() {
+        state = loadState();
+        const sum = SmartEngine.getSummary(state);
+        el.statMastered.textContent = sum.mastered;
+        el.statLearning.textContent = sum.learningAndWeak;
+        el.statUnseen.textContent = sum.unseen;
+
+        el.modeSelector.querySelectorAll(".seg-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.mode === state.settings.mode);
+        });
+        el.lengthSelector.querySelectorAll(".seg-btn").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.length) === state.settings.roundLength);
+        });
+        renderSound();
+      }
+
+      function renderProgress() {
+        const t = state.settings.masteryThreshold;
+        el.settingThreshold.value = String(t);
+        el.settingNumpad.value = state.settings.showNumpad ? "on" : "off";
+
+        const grid = el.masteryGrid;
+        grid.innerHTML = "";
+        const corner = document.createElement("div");
+        corner.className = "grid-head";
+        corner.textContent = "×";
+        grid.appendChild(corner);
+
+        for (let b = 2; b <= 9; b++) {
+          const head = document.createElement("div");
+          head.className = "grid-head";
+          head.textContent = b;
+          grid.appendChild(head);
+        }
+
+        for (let a = 2; a <= 9; a++) {
+          const rowHead = document.createElement("div");
+          rowHead.className = "grid-head";
+          rowHead.textContent = a;
+          grid.appendChild(rowHead);
+
+          for (let b = 2; b <= 9; b++) {
+            const fact = state.facts[`${a}x${b}`];
+            const cls = SmartEngine.classify(fact, t);
+            const cell = document.createElement("div");
+            cell.className = `grid-cell ${cls === "unseen" ? "" : cls}`;
+            cell.innerHTML = `${a}×${b}<br><span style="opacity:0.8;font-weight:600;">${fact.streak}/${t}</span>`;
+            cell.title = `${a} × ${b} = ${a * b}\nStreak: ${fact.streak}/${t}\nCorrect: ${fact.correct} | Missed: ${fact.wrong}`;
+            grid.appendChild(cell);
+          }
+        }
+
+        const weakest = SmartEngine.getWeakestFacts(state, 12);
+        el.progressWeakList.innerHTML = "";
+        if (weakest.length === 0) {
+          const msg = document.createElement("span");
+          msg.className = "subtitle";
+          msg.style.margin = "0";
+          msg.textContent = "No weak facts recorded yet.";
+          el.progressWeakList.appendChild(msg);
+        } else {
+          weakest.forEach((f) => {
+            const chip = document.createElement("span");
+            const isWeak = f.wrong > 0 && f.streak === 0;
+            chip.className = `fact-chip ${isWeak ? "" : "learning"}`;
+            chip.textContent = `${f.a} × ${f.b} • ${f.streak}/${t} (${f.wrong} miss${f.wrong === 1 ? "" : "es"})`;
+            el.progressWeakList.appendChild(chip);
+          });
+        }
+      }
+
+      /* =====================================================================
+         METEOR ANIMATION & WAVE LOGIC
+         ===================================================================== */
+      function stopAnimation() {
+        if (animFrameId !== null) {
+          cancelAnimationFrame(animFrameId);
+          animFrameId = null;
+        }
+      }
+
+      function startMeteorDescent(isFastCheck) {
+        stopAnimation();
+        const s = activeSession;
+        const startY = 14;
+        const shieldY = 66;
+        // Weak/new facts drift slowly (18s); already-remembered checks drift faster (10s).
+        // Reaching the shield never penalizes the kid—the shield holds the meteor safely!
+        const speedPerSec = isFastCheck ? (shieldY - startY) / 10 : (shieldY - startY) / 18;
+        s.meteorX = 24 + Math.random() * 52; // 24%..76% horizontally
+        s.meteorY = startY;
+        s.lastFrameTs = performance.now();
+
+        el.meteorNode.style.left = `${s.meteorX}%`;
+        el.meteorNode.style.top = `${s.meteorY}%`;
+        el.meteorNode.style.opacity = "1";
+        el.meteorNode.classList.remove("shielded");
+        el.planetShield.classList.remove("holding");
+        el.shieldStatus.classList.add("hidden");
+
+        function step(now) {
+          if (!activeSession || awaitingAck) return;
+          const dt = Math.min(0.1, (now - s.lastFrameTs) / 1000);
+          s.lastFrameTs = now;
+          s.meteorY = Math.min(shieldY, s.meteorY + speedPerSec * dt);
+          el.meteorNode.style.top = `${s.meteorY}%`;
+
+          if (s.meteorY >= shieldY) {
+            el.meteorNode.classList.add("shielded");
+            el.planetShield.classList.add("holding");
+            el.shieldStatus.classList.remove("hidden");
+            animFrameId = null;
+            return;
+          }
+          animFrameId = requestAnimationFrame(step);
+        }
+
+        animFrameId = requestAnimationFrame(step);
+      }
+
+      function fireLaserVisual(targetX, targetY) {
+        el.laserSvg.innerHTML = `
+          <line x1="50" y1="90" x2="${targetX}" y2="${targetY}" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" opacity="0.9" />
+          <line x1="50" y1="90" x2="${targetX}" y2="${targetY}" stroke="#ffffff" stroke-width="0.9" stroke-linecap="round" />
+        `;
+        el.boomFx.style.left = `${targetX}%`;
+        el.boomFx.style.top = `${targetY}%`;
+        el.boomFx.classList.add("active");
+        el.meteorNode.style.opacity = "0";
+
+        setTimeout(() => {
+          el.laserSvg.innerHTML = "";
+          el.boomFx.classList.remove("active");
+        }, 380);
+      }
+
+      function startWave() {
+        state = loadState();
+        activeSession = {
+          totalMain: state.settings.roundLength,
+          mainAnswered: 0,
+          firstTryCorrect: 0,
+          streak: 0,
+          zapped: 0,
+          phase: "main",
+          recentKeys: [],
+          inRoundRequeue: [],
+          retryKeys: [],
+          newlyMasteredKeys: new Set(),
+          missedKeys: new Set(),
+          currentFact: null,
+          meteorX: 50,
+          meteorY: 14,
+          lastFrameTs: 0
+        };
+
+        el.touchNumpad.classList.toggle("hidden", !state.settings.showNumpad);
+        showScreen("play");
+        nextMeteor();
+      }
+
+      function updateWaveHUD() {
+        const s = activeSession;
+        el.playStreak.textContent = `🔥 ${s.streak}`;
+        el.playZaps.textContent = `⚡ ${s.zapped} zapped`;
+        if (s.phase === "main") {
+          el.playPhaseBadge.textContent = "Meteor Wave";
+          el.playPhaseBadge.classList.remove("retry-mode");
+          el.playCounter.textContent = `${Math.min(s.mainAnswered + 1, s.totalMain)} / ${s.totalMain}`;
+        } else {
+          el.playPhaseBadge.textContent = "Cleanup Wave (Retry)";
+          el.playPhaseBadge.classList.add("retry-mode");
+          el.playCounter.textContent = `${s.retryKeys.length} left`;
+        }
+      }
+
+      function nextMeteor() {
+        const s = activeSession;
+        awaitingAck = false;
+        el.laserSvg.innerHTML = "";
+        el.boomFx.classList.remove("active");
+
+        if (s.phase === "main" && s.mainAnswered >= s.totalMain) {
+          if (s.retryKeys.length > 0) {
+            s.phase = "retry";
+          } else {
+            finishWave();
+            return;
+          }
+        }
+
+        if (s.phase === "retry" && s.retryKeys.length === 0) {
+          finishWave();
+          return;
+        }
+
+        const fact = s.phase === "main"
+          ? SmartEngine.pickNextFact(state, s.recentKeys, s.inRoundRequeue)
+          : state.facts[s.retryKeys[0]];
+
+        s.currentFact = fact;
+        s.recentKeys.push(`${fact.a}x${fact.b}`);
+
+        const t = state.settings.masteryThreshold;
+        const cls = SmartEngine.classify(fact, t);
+        const isFastCheck = cls === "mastered";
+
+        el.meteorNode.classList.toggle("fast-check", isFastCheck);
+        const label =
+          cls === "mastered" ? "Remembered Check" :
+          cls === "weak" ? "Extra Practice" :
+          cls === "learning" ? "Almost There" : "New Meteor";
+        el.meteorBadge.textContent = `${label} • ${Math.min(fact.streak, t)} / ${t}`;
+        el.meteorRock.textContent = `${fact.a} × ${fact.b}`;
+
+        updateWaveHUD();
+        el.controlsBox.classList.remove("state-good", "state-bad");
+        el.feedbackMsg.textContent = "";
+        el.feedbackHint.textContent = "";
+        el.btnSubmit.classList.remove("hidden");
+        el.btnContinue.classList.add("hidden");
+
+        el.answerInput.disabled = false;
+        el.answerInput.value = "";
+        el.answerInput.focus();
+
+        startMeteorDescent(isFastCheck);
+      }
+
+      function submitAnswer() {
+        if (awaitingAck || Date.now() < lockUntil) return;
+        const raw = el.answerInput.value.trim();
+        if (raw === "") {
+          el.answerInput.focus();
+          return;
+        }
+
+        const typed = Number(raw);
+        if (!Number.isFinite(typed)) return;
+
+        const s = activeSession;
+        const fact = s.currentFact;
+        const key = `${fact.a}x${fact.b}`;
+        const expected = fact.a * fact.b;
+        const isCorrect = typed === expected;
+
+        stopAnimation();
+        el.shieldStatus.classList.add("hidden");
+        el.planetShield.classList.remove("holding");
+
+        if (s.phase === "main") {
+          s.mainAnswered += 1;
+          if (isCorrect) s.firstTryCorrect += 1;
+        }
+
+        const outcome = SmartEngine.recordAnswer(state, fact, isCorrect);
+        const t = state.settings.masteryThreshold;
+
+        if (isCorrect) {
+          s.streak += 1;
+          s.zapped += 1;
+          playTone("zap");
+          fireLaserVisual(s.meteorX, s.meteorY);
+          el.controlsBox.classList.add("state-good");
+
+          if (s.phase === "retry") {
+            s.retryKeys.shift();
+          } else {
+            s.retryKeys = s.retryKeys.filter((k) => k !== key);
+          }
+
+          if (outcome.newlyMastered) {
+            s.newlyMasteredKeys.add(key);
+            el.feedbackMsg.textContent = `🌟 Zapped! ${fact.a} × ${fact.b} = ${expected} — Remembered (${fact.streak}/${t})!`;
+          } else {
+            el.feedbackMsg.textContent = `⚡ Direct hit! (${Math.min(fact.streak, t)}/${t} toward remembered)`;
+          }
+          el.feedbackHint.textContent = "";
+          el.answerInput.disabled = true;
+          updateWaveHUD();
+
+          awaitingAck = true;
+          setTimeout(() => {
+            if (activeSession === s) nextMeteor();
+          }, 680);
+        } else {
+          s.streak = 0;
+          s.missedKeys.add(key);
+          playTone("bad");
+          el.controlsBox.classList.add("state-bad");
+
+          if (s.phase === "main") {
+            if (!s.inRoundRequeue.some((q) => q.key === key)) {
+              s.inRoundRequeue.push({ key, dueAtTurn: state.turn + 3 });
+            }
+            if (!s.retryKeys.includes(key)) {
+              s.retryKeys.push(key);
+            }
+          } else {
+            s.retryKeys.shift();
+            s.retryKeys.push(key);
+          }
+
+          el.feedbackMsg.textContent = `Missed! ${fact.a} × ${fact.b} = ${expected} (you typed ${typed})`;
+          el.feedbackHint.textContent = buildHint(fact.a, fact.b);
+
+          el.answerInput.disabled = true;
+          el.btnSubmit.classList.add("hidden");
+          el.btnContinue.classList.remove("hidden");
+          awaitingAck = true;
+          lockUntil = Date.now() + 300;
+          el.btnContinue.focus();
+          updateWaveHUD();
+        }
+      }
+
+      function acknowledgeCorrection() {
+        if (!awaitingAck || Date.now() < lockUntil) return;
+        nextMeteor();
+      }
+
+      function finishWave() {
+        stopAnimation();
+        const s = activeSession;
+        playTone("win");
+
+        const acc = s.mainAnswered > 0 ? Math.round((s.firstTryCorrect / s.mainAnswered) * 100) : 100;
+        const sum = SmartEngine.getSummary(state);
+        const t = state.settings.masteryThreshold;
+
+        el.summarySubtitle.textContent =
+          acc === 100
+            ? "100% laser accuracy — the planet is completely safe!"
+            : "Wave cleared! Missed meteors will drift back slowly for extra practice.";
+
+        el.sumAccuracy.textContent = `${acc}%`;
+        el.sumNewlyMastered.textContent = String(s.newlyMasteredKeys.size);
+        el.sumTotalMastered.textContent = `${sum.mastered} / ${sum.total}`;
+
+        el.sumDetailsBody.innerHTML = "";
+        if (s.newlyMasteredKeys.size === 0 && s.missedKeys.size === 0) {
+          const msg = document.createElement("span");
+          msg.className = "subtitle";
+          msg.style.margin = "0";
+          msg.textContent = `Great defense! Keep blasting waves to reach ${t} in a row.`;
+          el.sumDetailsBody.appendChild(msg);
+        } else {
+          s.newlyMasteredKeys.forEach((key) => {
+            const f = state.facts[key];
+            const chip = document.createElement("span");
+            chip.className = "fact-chip";
+            chip.style.background = "var(--good-bg)";
+            chip.style.color = "#cbffea";
+            chip.style.borderColor = "rgba(52,211,153,0.5)";
+            chip.textContent = `🌟 ${f.a} × ${f.b} Remembered!`;
+            el.sumDetailsBody.appendChild(chip);
+          });
+          s.missedKeys.forEach((key) => {
+            const f = state.facts[key];
+            const chip = document.createElement("span");
+            chip.className = "fact-chip";
+            chip.textContent = `Needs Practice: ${f.a} × ${f.b} (${f.streak}/${t})`;
+            el.sumDetailsBody.appendChild(chip);
+          });
+        }
+
+        activeSession = null;
+        showScreen("summary");
+      }
+
+      /* =====================================================================
+         EVENTS
+         ===================================================================== */
+      el.btnSound.addEventListener("click", () => {
+        state.settings.soundOn = !state.settings.soundOn;
+        saveState(state);
+        renderSound();
+      });
+
+      el.modeSelector.addEventListener("click", (e) => {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        state.settings.mode = btn.dataset.mode;
+        saveState(state);
+        renderHome();
+      });
+
+      el.lengthSelector.addEventListener("click", (e) => {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        state.settings.roundLength = Number(btn.dataset.length);
+        saveState(state);
+        renderHome();
+      });
+
+      document.getElementById("btn-start-wave").addEventListener("click", startWave);
+      document.getElementById("btn-wave-again").addEventListener("click", startWave);
+
+      document.getElementById("btn-quit-wave").addEventListener("click", () => {
+        stopAnimation();
+        activeSession = null;
+        renderHome();
+        showScreen("home");
+      });
+
+      el.btnSubmit.addEventListener("click", submitAnswer);
+      el.btnContinue.addEventListener("click", acknowledgeCorrection);
+
+      el.answerInput.addEventListener("input", () => {
+        el.answerInput.value = el.answerInput.value.replace(/[^0-9]/g, "");
+      });
+
+      el.answerInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submitAnswer();
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (screens.play.classList.contains("hidden")) return;
+        if (e.key === "Enter" && awaitingAck && !el.btnContinue.classList.contains("hidden")) {
+          e.preventDefault();
+          acknowledgeCorrection();
+        }
+      });
+
+      el.touchNumpad.addEventListener("click", (e) => {
+        const btn = e.target.closest(".num-btn");
+        if (!btn) return;
+        const key = btn.dataset.key;
+        if (key === "enter") {
+          if (awaitingAck && !el.btnContinue.classList.contains("hidden")) acknowledgeCorrection();
+          else submitAnswer();
+          return;
+        }
+        if (el.answerInput.disabled) return;
+        if (key === "back") el.answerInput.value = el.answerInput.value.slice(0, -1);
+        else if (el.answerInput.value.length < 3) el.answerInput.value += key;
+        el.answerInput.focus();
+      });
+
+      el.btnOpenProgress.addEventListener("click", () => {
+        returnScreen = screens.summary.classList.contains("hidden") ? "home" : "summary";
+        renderProgress();
+        showScreen("progress");
+      });
+
+      document.getElementById("btn-summary-progress").addEventListener("click", () => {
+        returnScreen = "summary";
+        renderProgress();
+        showScreen("progress");
+      });
+
+      document.getElementById("btn-close-progress").addEventListener("click", () => {
+        renderHome();
+        showScreen(returnScreen);
+      });
+
+      el.settingThreshold.addEventListener("change", () => {
+        state.settings.masteryThreshold = Number(el.settingThreshold.value);
+        saveState(state);
+        renderProgress();
+        renderHome();
+      });
+
+      el.settingNumpad.addEventListener("change", () => {
+        state.settings.showNumpad = el.settingNumpad.value === "on";
+        saveState(state);
+      });
+
+      document.getElementById("btn-reset-progress").addEventListener("click", () => {
+        if (!confirm("Reset all multiplication progress? This cannot be undone.")) return;
+        const preserved = { ...state.settings };
+        state = createDefaultState();
+        state.settings = preserved;
+        saveState(state);
+        renderProgress();
+        renderHome();
+      });
+
+      renderHome();
+      showScreen("home");
+    })();
+  </script>
+</body>
+</html>
