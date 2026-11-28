@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Critter Meadow — 2×2 to 9×9</title>
+  <style>
+    :root {
+      --card: rgba(16, 40, 38, 0.88);
+      --card-border: rgba(167, 243, 208, 0.32);
+      --text: #f3fcf8;
+      --muted: #b1dcd0;
+      --accent: #34d399;
+      --accent-strong: #10b981;
+      --good: #34d399;
+      --good-bg: rgba(52, 211, 153, 0.18);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.18);
+      --bad: #fb7185;
+      --bad-bg: rgba(251, 113, 133, 0.2);
+      --unseen: #204943;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* =====================================================================
+       FULL-PAGE LIVING MEADOW BACKGROUND
+       ===================================================================== */
+    .page-meadow-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, #57c3f2 0%, #9ee4ff 48%, #c7f5d5 50%, #63ca73 72%, #3ca652 100%);
+    }
+
+    .bg-sun {
+      position: absolute;
+      top: 24px;
+      right: 42px;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fef08a 0%, #facc15 72%);
+      box-shadow: 0 0 42px rgba(250, 204, 21, 0.8);
+      pointer-events: none;
+    }
+
+    .bg-cloud {
+      position: absolute;
+      font-size: 3.2rem;
+      opacity: 0.9;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.08));
+    }
+
+    .bg-hill-left {
+      position: absolute;
+      left: -12%;
+      bottom: -90px;
+      width: 65%;
+      height: 44%;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #51b964, #348f45);
+      pointer-events: none;
+    }
+
+    .bg-hill-right {
+      position: absolute;
+      right: -12%;
+      bottom: -110px;
+      width: 70%;
+      height: 46%;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #65cf75, #3f9f50);
+      pointer-events: none;
+    }
+
+    .bg-pond {
+      position: absolute;
+      right: 3%;
+      bottom: 3%;
+      width: 22%;
+      min-width: 170px;
+      height: 110px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 40%, #7dd3fc, #0284c7);
+      border: 3px solid rgba(255, 255, 255, 0.42);
+      pointer-events: none;
+    }
+
+    .bg-tree {
+      position: absolute;
+      left: 2%;
+      bottom: 14%;
+      font-size: clamp(5rem, 11vw, 8.5rem);
+      line-height: 1;
+      pointer-events: none;
+      filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.2));
+    }
+
+    .bg-tree-right {
+      position: absolute;
+      right: 2%;
+      bottom: 24%;
+      font-size: clamp(4rem, 8vw, 6.5rem);
+      line-height: 1;
+      pointer-events: none;
+      filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.18));
+    }
+
+    .bg-flowers {
+      position: absolute;
+      left: 16%;
+      bottom: 2%;
+      font-size: 1.7rem;
+      letter-spacing: 14px;
+      pointer-events: none;
+      opacity: 0.92;
+    }
+
+    .bg-critters-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    @keyframes gentleBob {
+      0%, 100% { transform: translate(-50%, -50%) translateY(0px); }
+      50% { transform: translate(-50%, -50%) translateY(-6px); }
+    }
+
+    @keyframes popUnlock {
+      0% { transform: translate(-50%, -50%) scale(0.15) rotate(-14deg); opacity: 0; }
+      60% { transform: translate(-50%, -50%) scale(1.45) rotate(8deg); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .critter-sprite {
+      position: absolute;
+      font-size: clamp(2.1rem, 4.4vw, 3.3rem);
+      line-height: 1;
+      user-select: none;
+      cursor: pointer;
+      filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.28));
+      animation: gentleBob 3.4s ease-in-out infinite;
+      transition: filter 0.15s ease;
+    }
+
+    .critter-sprite:hover {
+      filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.95));
+    }
+
+    .critter-sprite.just-unlocked {
+      animation: popUnlock 0.75s ease-out forwards, gentleBob 3.4s ease-in-out 0.75s infinite;
+      filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.95));
+      z-index: 3;
+    }
+
+    .page-toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      background: rgba(16, 40, 38, 0.94);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.7);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+
+    /* =====================================================================
+       CENTER GAME CARD
+       ===================================================================== */
+    .app {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 600px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+      padding: 22px 24px 26px;
+      backdrop-filter: blur(10px);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    header.topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      font-size: 1.2rem;
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .friend-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.2);
+      border: 1px solid rgba(52, 211, 153, 0.48);
+      color: #bbf7d0;
+      font-weight: 800;
+      font-size: 0.86rem;
+    }
+
+    button, a.btn-link {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: transform 0.08s ease, background-color 0.15s ease, filter 0.15s ease;
+    }
+
+    button:active, a.btn-link:active {
+      transform: scale(0.97);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      padding: 7px 12px;
+      font-size: 0.86rem;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: #052218;
+      padding: 13px 22px;
+      font-size: 1.04rem;
+      box-shadow: 0 8px 24px rgba(52, 211, 153, 0.28);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      padding: 11px 16px;
+      font-size: 0.95rem;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-danger {
+      background: rgba(251, 113, 133, 0.2);
+      color: #ffd1d9;
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+
+    h1, h2 {
+      margin: 0;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-top: 6px;
+      font-size: 0.95rem;
+      line-height: 1.45;
+    }
+
+    .summary-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .stat-card {
+      background: rgba(8, 22, 21, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 13px 10px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      margin-top: 5px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .c-good { color: var(--good); }
+    .c-warn { color: var(--warn); }
+    .c-accent { color: #5eead4; }
+
+    .panel {
+      background: rgba(8, 22, 21, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 15px 16px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .segmented {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .seg-btn {
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--muted);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 13px;
+      font-size: 0.9rem;
+      border-radius: 10px;
+    }
+
+    .seg-btn.active {
+      background: rgba(52, 211, 153, 0.24);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .launch-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .launch-row .btn-primary {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    /* ACTIVE PLAY */
+    .play-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .play-badges {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.11);
+      color: var(--text);
+      font-size: 0.83rem;
+      font-weight: 700;
+    }
+
+    .pill.retry-mode {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+    }
+
+    .pill.friend-next {
+      background: rgba(52, 211, 153, 0.2);
+      color: #bbf7d0;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+
+    .question-box {
+      background: rgba(8, 22, 21, 0.54);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 24px 18px 22px;
+      text-align: center;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .question-box.state-good {
+      border-color: var(--good);
+      background: var(--good-bg);
+    }
+
+    .question-box.state-bad {
+      border-color: var(--bad);
+      background: var(--bad-bg);
+    }
+
+    .fact-progress-tag {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .equation-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: clamp(2.3rem, 7vw, 3.3rem);
+      font-weight: 800;
+    }
+
+    .answer-input {
+      width: 126px;
+      font-family: inherit;
+      font-size: clamp(2rem, 6vw, 2.9rem);
+      font-weight: 800;
+      text-align: center;
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(52, 211, 153, 0.65);
+      border-radius: 14px;
+      padding: 6px 10px;
+      outline: none;
+    }
+
+    .answer-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.24);
+    }
+
+    .submit-row {
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .feedback-area {
+      margin-top: 12px;
+      min-height: 46px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .feedback-msg {
+      font-size: 1.06rem;
+      font-weight: 800;
+    }
+
+    .feedback-hint {
+      font-size: 0.92rem;
+      color: var(--muted);
+      max-width: 440px;
+      line-height: 1.4;
+    }
+
+    .numpad {
+      margin: 14px auto 0;
+      max-width: 265px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .num-btn {
+      background: rgba(255, 255, 255, 0.11);
+      color: var(--text);
+      font-size: 1.3rem;
+      padding: 11px 0;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .num-btn.go {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: #052218;
+    }
+
+    /* ANIMAL PICKER OVERLAY */
+    .picker-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(6, 20, 18, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+    }
+
+    .picker-modal {
+      width: 100%;
+      max-width: 560px;
+      background: rgba(16, 42, 40, 0.97);
+      border: 2px solid rgba(251, 191, 36, 0.65);
+      border-radius: 24px;
+      padding: 24px 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .picker-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .picker-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(167, 243, 208, 0.25);
+      border-radius: 18px;
+      padding: 16px 10px;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .picker-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--warn);
+      background: rgba(251, 191, 36, 0.14);
+    }
+
+    .picker-emoji {
+      font-size: 3.1rem;
+      line-height: 1.05;
+    }
+
+    .picker-name {
+      font-weight: 800;
+      font-size: 1rem;
+    }
+
+    .picker-spot {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* ALBUM GRID */
+    .album-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .album-card {
+      background: rgba(8, 22, 21, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 11px 8px;
+      text-align: center;
+    }
+
+    .album-card.locked {
+      opacity: 0.55;
+      border-style: dashed;
+    }
+
+    .album-emoji {
+      font-size: 2rem;
+      line-height: 1.1;
+    }
+
+    .album-card.locked .album-emoji {
+      filter: grayscale(1) brightness(0.35);
+    }
+
+    .album-name {
+      margin-top: 5px;
+      font-weight: 800;
+      font-size: 0.86rem;
+    }
+
+    .album-sub {
+      margin-top: 3px;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    /* Chips & Progress Grid */
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .fact-chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      background: var(--bad-bg);
+      color: #ffd5dc;
+      border: 1px solid rgba(251, 113, 133, 0.35);
+    }
+
+    .grid-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+
+    .mastery-grid {
+      display: grid;
+      grid-template-columns: 32px repeat(8, minmax(40px, 1fr));
+      gap: 4px;
+      min-width: 380px;
+    }
+
+    .grid-head {
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--muted);
+      padding: 6px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .grid-cell {
+      border-radius: 8px;
+      padding: 7px 2px;
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: var(--unseen);
+      color: #dcfce7;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      line-height: 1.15;
+    }
+
+    .grid-cell.mastered {
+      background: rgba(52, 211, 153, 0.24);
+      border-color: rgba(52, 211, 153, 0.6);
+      color: #cbffea;
+    }
+
+    .grid-cell.learning {
+      background: rgba(251, 191, 36, 0.22);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fff2c6;
+    }
+
+    .grid-cell.weak {
+      background: rgba(251, 113, 133, 0.25);
+      border-color: rgba(251, 113, 133, 0.65);
+      color: #ffd5dc;
+    }
+
+    .settings-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .settings-row:last-child {
+      border-bottom: none;
+    }
+
+    select {
+      background: rgba(8, 22, 21, 0.8);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 540px) {
+      .app {
+        padding: 18px 14px 22px;
+      }
+      .summary-cards {
+        gap: 8px;
+      }
+      .stat-value {
+        font-size: 1.35rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- FULL-PAGE LIVING MEADOW BACKGROUND -->
+  <div class="page-meadow-bg" aria-hidden="true">
+    <div class="bg-sun"></div>
+    <div class="bg-cloud" style="top:3%; left:7%;">☁️</div>
+    <div class="bg-cloud" style="top:8%; left:26%; font-size:2.3rem;">☁️</div>
+    <div class="bg-cloud" style="top:5%; right:20%; font-size:2.6rem;">☁️</div>
+    <div class="bg-hill-left"></div>
+    <div class="bg-hill-right"></div>
+    <div class="bg-pond"></div>
+    <div class="bg-tree">🌳</div>
+    <div class="bg-tree-right">🌲</div>
+    <div class="bg-flowers">🌸🌼🌷🌻🌺</div>
+    <div id="bg-critters-layer" class="bg-critters-layer"></div>
+  </div>
+
+  <div id="page-toast" class="page-toast hidden"></div>
+
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span style="font-size:1.45rem;">🐾</span>
+        <span>Critter Meadow</span>
+      </div>
+      <div class="topbar-actions">
+        <span id="topbar-friends" class="friend-pill">🐾 0 / 20</span>
+        <a id="btn-all-games" class="btn-ghost btn-link" href="index.html">🎮 All Games</a>
+        <button id="btn-sound" class="btn-ghost" type="button">🔊 Sound</button>
+        <button id="btn-open-progress" class="btn-ghost" type="button">📊 Progress</button>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: MEADOW HOME -->
+    <section id="screen-home">
+      <h1>Fill the Meadow!</h1>
+      <p class="subtitle">
+        Every <strong><span id="home-unlock-every">3</span> correct answers</strong>, pick your favorite new animal from a few choices—it will hop right onto the page background and stay!
+      </p>
+
+      <div class="summary-cards">
+        <div class="stat-card">
+          <div id="stat-mastered" class="stat-value c-good">0</div>
+          <div class="stat-label">Remembered (of 64)</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-learning" class="stat-value c-warn">0</div>
+          <div class="stat-label">Working On</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-unseen" class="stat-value c-accent">64</div>
+          <div class="stat-label">Not Tried Yet</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Visit Settings</div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <div style="font-size:0.86rem; color:var(--muted); margin-bottom:6px; font-weight:700;">Practice Mode</div>
+            <div class="segmented" id="mode-selector">
+              <button type="button" class="seg-btn active" data-mode="smart">🧠 Smart Mix (Recommended)</button>
+              <button type="button" class="seg-btn" data-mode="weak">🎯 Weak Spots Only</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.86rem; color:var(--muted); margin-bottom:6px; font-weight:700;">Exercises Per Visit</div>
+            <div class="segmented" id="length-selector">
+              <button type="button" class="seg-btn" data-length="10">10</button>
+              <button type="button" class="seg-btn active" data-length="15">15</button>
+              <button type="button" class="seg-btn" data-length="20">20</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="launch-row">
+        <button id="btn-start-play" class="btn-primary" type="button">🌿 Start &amp; Grow Meadow</button>
+        <button id="btn-open-album" class="btn-secondary" type="button">🐾 Animal Album</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: ACTIVE PLAY (No 8x8 board shown) -->
+    <section id="screen-play" class="hidden">
+      <div class="play-header">
+        <div class="play-badges">
+          <span id="play-phase-badge" class="pill">Meadow Practice</span>
+          <span id="play-counter" class="pill">1 / 15</span>
+          <span id="play-streak" class="pill">🔥 0</span>
+          <span id="play-next-friend-pill" class="pill friend-next">🐾 Next: 0 / 3</span>
+        </div>
+        <button id="btn-quit-play" class="btn-ghost" type="button">Leave</button>
+      </div>
+
+      <div id="question-box" class="question-box">
+        <div id="fact-progress-tag" class="fact-progress-tag">New Fact • 0 / 5</div>
+        <div class="equation-row">
+          <span id="eq-left">6</span>
+          <span>×</span>
+          <span id="eq-right">8</span>
+          <span>=</span>
+          <input
+            id="answer-input"
+            class="answer-input"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            autocomplete="off"
+            aria-label="Type your answer"
+            maxlength="3"
+          />
+        </div>
+
+        <div class="submit-row">
+          <button id="btn-submit" class="btn-primary" type="button" style="padding:11px 26px; font-size:1rem;">Check Answer ↵</button>
+          <button id="btn-continue" class="btn-secondary hidden" type="button">Got It, Next →</button>
+        </div>
+
+        <div class="feedback-area">
+          <div id="feedback-msg" class="feedback-msg"></div>
+          <div id="feedback-hint" class="feedback-hint"></div>
+        </div>
+      </div>
+
+      <div id="touch-numpad" class="numpad hidden" aria-label="Number keypad">
+        <button type="button" class="num-btn" data-key="1">1</button>
+        <button type="button" class="num-btn" data-key="2">2</button>
+        <button type="button" class="num-btn" data-key="3">3</button>
+        <button type="button" class="num-btn" data-key="4">4</button>
+        <button type="button" class="num-btn" data-key="5">5</button>
+        <button type="button" class="num-btn" data-key="6">6</button>
+        <button type="button" class="num-btn" data-key="7">7</button>
+        <button type="button" class="num-btn" data-key="8">8</button>
+        <button type="button" class="num-btn" data-key="9">9</button>
+        <button type="button" class="num-btn" data-key="back">⌫</button>
+        <button type="button" class="num-btn" data-key="0">0</button>
+        <button type="button" class="num-btn go" data-key="enter">↵</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: VISIT SUMMARY -->
+    <section id="screen-summary" class="hidden">
+      <div style="text-align:center; padding:6px 0 14px;">
+        <div style="font-size:2.9rem; line-height:1.1; margin-bottom:6px;">🌿🐾✨</div>
+        <h2>Meadow Visit Complete!</h2>
+        <p id="summary-subtitle" class="subtitle"></p>
+      </div>
+
+      <div class="summary-cards">
+        <div class="stat-card">
+          <div id="sum-accuracy" class="stat-value c-accent">0%</div>
+          <div class="stat-label">First-Try Accuracy</div>
+        </div>
+        <div class="stat-card">
+          <div id="sum-friends-unlocked" class="stat-value c-good">+0 🐾</div>
+          <div class="stat-label">New Animals Added</div>
+        </div>
+        <div class="stat-card">
+          <div id="sum-total-mastered" class="stat-value c-warn">0 / 64</div>
+          <div class="stat-label">Total Remembered</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">From This Visit</div>
+        <div id="sum-details-body" class="chip-row"></div>
+      </div>
+
+      <div class="launch-row">
+        <button id="btn-play-again" class="btn-primary" type="button">🌿 Play Again</button>
+        <button id="btn-summary-album" class="btn-secondary" type="button">🐾 Animal Album</button>
+        <button id="btn-summary-progress" class="btn-secondary" type="button">📊 Progress</button>
+        <a class="btn-secondary btn-link" href="index.html">🎮 All Games</a>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: ANIMAL ALBUM -->
+    <section id="screen-album" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px;">
+        <div>
+          <h2>Meadow Animal Album</h2>
+          <p class="subtitle" style="margin-top:3px;">Pick your favorite animals as you unlock them—all 20 live on the background!</p>
+        </div>
+        <button id="btn-close-album" class="btn-secondary" type="button">← Back</button>
+      </div>
+      <div id="album-grid" class="album-grid"></div>
+    </section>
+
+    <!-- SCREEN 5: PROGRESS & SETTINGS -->
+    <section id="screen-progress" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+        <div>
+          <h2>Progress &amp; Settings</h2>
+          <p class="subtitle" style="margin-top:3px;">Shared 2×2 to 9×9 mastery map (hidden while playing).</p>
+        </div>
+        <button id="btn-close-progress" class="btn-secondary" type="button">← Back</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">8×8 Mastery Map (Hover any cell for details)</div>
+        <div class="grid-wrap">
+          <div id="mastery-grid" class="mastery-grid"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Weakest Facts Right Now</div>
+        <div id="progress-weak-list" class="chip-row"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Practice &amp; Meadow Rules</div>
+        <div class="settings-row">
+          <div>
+            <div style="font-weight:700;">Correct answers per new animal</div>
+            <div class="subtitle" style="margin-top:2px; font-size:0.82rem;">How often you get to pick a new animal for the background.</div>
+          </div>
+          <select id="setting-unlock-every">
+            <option value="2">Every 2 right</option>
+            <option value="3" selected>Every 3 right</option>
+            <option value="4">Every 4 right</option>
+            <option value="5">Every 5 right</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div style="font-weight:700;">Correct answers needed to remember</div>
+            <div class="subtitle" style="margin-top:2px; font-size:0.82rem;">Consecutive correct answers (response time is ignored).</div>
+          </div>
+          <select id="setting-threshold">
+            <option value="3">3 in a row</option>
+            <option value="4">4 in a row</option>
+            <option value="5" selected>5 in a row</option>
+            <option value="7">7 in a row</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div style="font-weight:700;">Show on-screen number pad</div>
+            <div class="subtitle" style="margin-top:2px; font-size:0.82rem;">Helpful for tablets or touchscreens (keyboard always works).</div>
+          </div>
+          <select id="setting-numpad">
+            <option value="off">Off (Keyboard only)</option>
+            <option value="on">On (Show keypad)</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div style="font-weight:700;">Reset progress &amp; meadow animals</div>
+            <div class="subtitle" style="margin-top:2px; font-size:0.82rem;">Clears multiplication tracking and resets the background animals.</div>
+          </div>
+          <button id="btn-reset-progress" class="btn-danger" type="button">Reset Everything</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ANIMAL CHOICE MODAL -->
+  <div id="picker-backdrop" class="picker-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+    <div class="picker-modal">
+      <div style="font-size:2.2rem; line-height:1;">🎉🐾✨</div>
+      <h2 id="picker-title" style="margin-top:6px;">Choose Your New Animal Friend!</h2>
+      <p class="subtitle" style="margin-top:6px;">Pick your favorite to add to the meadow background:</p>
+      <div id="picker-options" class="picker-options"></div>
+    </div>
+  </div>
+
+  <script src="smart_engine.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const { createDefaultState, loadState, saveState, SmartEngine, buildHint } = window.MultEngine;
+
+      const MEADOW_KEY = "edu_mult_critter_meadow_v1";
+
+      // 20 cute animals positioned around the outer meadow sky, hills, trees, and pond
+      // so they stay clearly visible around the centered game card.
+      const CRITTERS = [
+        { id: "bunny", emoji: "🐰", name: "Fluffy Bunny", spot: "Left Grass", x: 10, y: 84 },
+        { id: "chick", emoji: "🐥", name: "Sunny Chick", spot: "Flower Patch", x: 23, y: 92 },
+        { id: "turtle", emoji: "🐢", name: "Shelly Turtle", spot: "Pond Edge", x: 76, y: 90 },
+        { id: "frog", emoji: "🐸", name: "Puddle Frog", spot: "Lily Pad", x: 86, y: 86 },
+        { id: "fox", emoji: "🦊", name: "Rusty Fox", spot: "Left Hilltop", x: 12, y: 58 },
+        { id: "hedgehog", emoji: "🦔", name: "Bramble Hedgehog", spot: "Under Oak", x: 7, y: 74 },
+        { id: "duck", emoji: "🦆", name: "Dabble Duck", spot: "Blue Pond", x: 92, y: 91 },
+        { id: "owl", emoji: "🦉", name: "Hooty Owl", spot: "Oak Branch", x: 6, y: 42 },
+        { id: "butterfly", emoji: "🦋", name: "Flutter Butterfly", spot: "Morning Sky", x: 18, y: 18 },
+        { id: "squirrel", emoji: "🐿️", name: "Acorn Squirrel", spot: "Oak Trunk", x: 14, y: 69 },
+        { id: "lamb", emoji: "🐑", name: "Cloudy Lamb", spot: "East Meadow", x: 88, y: 63 },
+        { id: "panda", emoji: "🐼", name: "Bamboo Panda", spot: "Right Hill", x: 92, y: 46 },
+        { id: "koala", emoji: "🐨", name: "Sleepy Koala", spot: "Pine Branch", x: 93, y: 31 },
+        { id: "deer", emoji: "🦌", name: "Meadow Fawn", spot: "Far Left Hill", x: 5, y: 56 },
+        { id: "bee", emoji: "🐝", name: "Buzzy Bee", spot: "Sunny Sky", x: 82, y: 17 },
+        { id: "penguin", emoji: "🐧", name: "Waddle Penguin", spot: "Pond Rock", x: 93, y: 76 },
+        { id: "raccoon", emoji: "🦝", name: "Bandit Raccoon", spot: "Bottom Left", x: 4, y: 91 },
+        { id: "flamingo", emoji: "🦩", name: "Coral Flamingo", spot: "Shallow Pond", x: 82, y: 75 },
+        { id: "kangaroo", emoji: "🦘", name: "Bouncy Roo", spot: "Right Slope", x: 86, y: 52 },
+        { id: "unicorn", emoji: "🦄", name: "Starlight Unicorn", spot: "High Cloud", x: 48, y: 9 }
+      ];
+
+      function loadMeadow() {
+        try {
+          const raw = localStorage.getItem(MEADOW_KEY);
+          if (!raw) return { unlockedIds: [], progressTowardNext: 0, unlockEvery: 3 };
+          const p = JSON.parse(raw);
+          const validIds = new Set(CRITTERS.map((c) => c.id));
+          let unlockedIds = [];
+
+          if (Array.isArray(p.unlockedIds)) {
+            unlockedIds = p.unlockedIds.filter((id) => validIds.has(id));
+          } else if (typeof p.unlockedCount === "number" && p.unlockedCount > 0) {
+            // Migrate earlier count-based save cleanly
+            unlockedIds = CRITTERS.slice(0, p.unlockedCount).map((c) => c.id);
+          }
+
+          return {
+            unlockedIds: [...new Set(unlockedIds)],
+            progressTowardNext: Math.max(0, Number(p.progressTowardNext) || 0),
+            unlockEvery: [2, 3, 4, 5].includes(Number(p.unlockEvery)) ? Number(p.unlockEvery) : 3
+          };
+        } catch {
+          return { unlockedIds: [], progressTowardNext: 0, unlockEvery: 3 };
+        }
+      }
+
+      function saveMeadow(data) {
+        try {
+          localStorage.setItem(MEADOW_KEY, JSON.stringify(data));
+        } catch {
+          // Ignore storage issues
+        }
+      }
+
+      let audioCtx = null;
+      function playTone(type) {
+        if (!state.settings.soundOn) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const now = audioCtx.currentTime;
+
+          if (type === "good") {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.13);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.21);
+          } else if (type === "unlock") {
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+              const o = audioCtx.createOscillator();
+              const g = audioCtx.createGain();
+              o.type = "triangle";
+              o.connect(g);
+              g.connect(audioCtx.destination);
+              const t0 = now + idx * 0.08;
+              o.frequency.setValueAtTime(freq, t0);
+              g.gain.setValueAtTime(0.11, t0);
+              g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24);
+              o.start(t0);
+              o.stop(t0 + 0.25);
+            });
+          } else if (type === "bad") {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(235, now);
+            osc.frequency.exponentialRampToValueAtTime(175, now + 0.18);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.start(now);
+            osc.stop(now + 0.23);
+          }
+        } catch {
+          // Optional
+        }
+      }
+
+      let state = loadState();
+      let meadow = loadMeadow();
+      let activeSession = null;
+      let awaitingAck = false;
+      let awaitingPicker = false;
+      let lockUntil = 0;
+      let returnScreen = "home";
+      let toastTimer = null;
+
+      const screens = {
+        home: document.getElementById("screen-home"),
+        play: document.getElementById("screen-play"),
+        summary: document.getElementById("screen-summary"),
+        album: document.getElementById("screen-album"),
+        progress: document.getElementById("screen-progress")
+      };
+
+      const el = {
+        bgCrittersLayer: document.getElementById("bg-critters-layer"),
+        pageToast: document.getElementById("page-toast"),
+        topbarFriends: document.getElementById("topbar-friends"),
+        btnAllGames: document.getElementById("btn-all-games"),
+        btnSound: document.getElementById("btn-sound"),
+        btnOpenProgress: document.getElementById("btn-open-progress"),
+
+        homeUnlockEvery: document.getElementById("home-unlock-every"),
+        statMastered: document.getElementById("stat-mastered"),
+        statLearning: document.getElementById("stat-learning"),
+        statUnseen: document.getElementById("stat-unseen"),
+        modeSelector: document.getElementById("mode-selector"),
+        lengthSelector: document.getElementById("length-selector"),
+
+        playPhaseBadge: document.getElementById("play-phase-badge"),
+        playCounter: document.getElementById("play-counter"),
+        playStreak: document.getElementById("play-streak"),
+        playNextFriendPill: document.getElementById("play-next-friend-pill"),
+
+        questionBox: document.getElementById("question-box"),
+        factProgressTag: document.getElementById("fact-progress-tag"),
+        eqLeft: document.getElementById("eq-left"),
+        eqRight: document.getElementById("eq-right"),
+        answerInput: document.getElementById("answer-input"),
+        btnSubmit: document.getElementById("btn-submit"),
+        btnContinue: document.getElementById("btn-continue"),
+        feedbackMsg: document.getElementById("feedback-msg"),
+        feedbackHint: document.getElementById("feedback-hint"),
+        touchNumpad: document.getElementById("touch-numpad"),
+
+        pickerBackdrop: document.getElementById("picker-backdrop"),
+        pickerOptions: document.getElementById("picker-options"),
+
+        summarySubtitle: document.getElementById("summary-subtitle"),
+        sumAccuracy: document.getElementById("sum-accuracy"),
+        sumFriendsUnlocked: document.getElementById("sum-friends-unlocked"),
+        sumTotalMastered: document.getElementById("sum-total-mastered"),
+        sumDetailsBody: document.getElementById("sum-details-body"),
+
+        albumGrid: document.getElementById("album-grid"),
+        masteryGrid: document.getElementById("mastery-grid"),
+        progressWeakList: document.getElementById("progress-weak-list"),
+        settingUnlockEvery: document.getElementById("setting-unlock-every"),
+        settingThreshold: document.getElementById("setting-threshold"),
+        settingNumpad: document.getElementById("setting-numpad")
+      };
+
+      function showScreen(name) {
+        Object.entries(screens).forEach(([k, node]) => {
+          node.classList.toggle("hidden", k !== name);
+        });
+        el.btnOpenProgress.classList.toggle("hidden", name === "play" || name === "progress");
+        el.btnAllGames.classList.toggle("hidden", name === "play");
+      }
+
+      function showToast(text) {
+        if (toastTimer) clearTimeout(toastTimer);
+        el.pageToast.textContent = text;
+        el.pageToast.classList.remove("hidden");
+        toastTimer = setTimeout(() => {
+          el.pageToast.classList.add("hidden");
+        }, 3000);
+      }
+
+      function renderBackgroundCritters(highlightId = null) {
+        const layer = el.bgCrittersLayer;
+        layer.innerHTML = "";
+        meadow.unlockedIds.forEach((id, idx) => {
+          const c = CRITTERS.find((item) => item.id === id);
+          if (!c) return;
+          const node = document.createElement("span");
+          node.className = "critter-sprite";
+          if (id === highlightId) {
+            node.classList.add("just-unlocked");
+          }
+          node.textContent = c.emoji;
+          node.style.left = `${c.x}%`;
+          node.style.top = `${c.y}%`;
+          node.style.animationDelay = `${(idx % 5) * 0.45}s`;
+          node.title = `${c.name} (${c.spot})`;
+          layer.appendChild(node);
+        });
+      }
+
+      function renderTopbar() {
+        el.topbarFriends.textContent = `🐾 ${meadow.unlockedIds.length} / ${CRITTERS.length}`;
+        el.btnSound.textContent = state.settings.soundOn ? "🔊 Sound" : "🔇 Muted";
+      }
+
+      function renderHome() {
+        state = loadState();
+        const sum = SmartEngine.getSummary(state);
+        el.homeUnlockEvery.textContent = meadow.unlockEvery;
+        renderBackgroundCritters();
+
+        el.statMastered.textContent = sum.mastered;
+        el.statLearning.textContent = sum.learningAndWeak;
+        el.statUnseen.textContent = sum.unseen;
+
+        el.modeSelector.querySelectorAll(".seg-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.mode === state.settings.mode);
+        });
+        el.lengthSelector.querySelectorAll(".seg-btn").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.length) === state.settings.roundLength);
+        });
+        renderTopbar();
+      }
+
+      function renderAlbum() {
+        const unlockedSet = new Set(meadow.unlockedIds);
+        el.albumGrid.innerHTML = "";
+        CRITTERS.forEach((c) => {
+          const unlocked = unlockedSet.has(c.id);
+          const card = document.createElement("div");
+          card.className = `album-card ${unlocked ? "" : "locked"}`;
+
+          const emoji = document.createElement("div");
+          emoji.className = "album-emoji";
+          emoji.textContent = c.emoji;
+
+          const name = document.createElement("div");
+          name.className = "album-name";
+          name.textContent = unlocked ? c.name : "Locked Friend";
+
+          const sub = document.createElement("div");
+          sub.className = "album-sub";
+          sub.textContent = unlocked ? c.spot : "Pick when unlocked";
+
+          card.append(emoji, name, sub);
+          el.albumGrid.appendChild(card);
+        });
+      }
+
+      function renderProgress() {
+        const t = state.settings.masteryThreshold;
+        el.settingUnlockEvery.value = String(meadow.unlockEvery);
+        el.settingThreshold.value = String(t);
+        el.settingNumpad.value = state.settings.showNumpad ? "on" : "off";
+
+        const grid = el.masteryGrid;
+        grid.innerHTML = "";
+        const corner = document.createElement("div");
+        corner.className = "grid-head";
+        corner.textContent = "×";
+        grid.appendChild(corner);
+
+        for (let b = 2; b <= 9; b++) {
+          const head = document.createElement("div");
+          head.className = "grid-head";
+          head.textContent = b;
+          grid.appendChild(head);
+        }
+
+        for (let a = 2; a <= 9; a++) {
+          const rowHead = document.createElement("div");
+          rowHead.className = "grid-head";
+          rowHead.textContent = a;
+          grid.appendChild(rowHead);
+
+          for (let b = 2; b <= 9; b++) {
+            const fact = state.facts[`${a}x${b}`];
+            const cls = SmartEngine.classify(fact, t);
+            const cell = document.createElement("div");
+            cell.className = `grid-cell ${cls === "unseen" ? "" : cls}`;
+            cell.innerHTML = `${a}×${b}<br><span style="opacity:0.8;font-weight:600;">${fact.streak}/${t}</span>`;
+            cell.title = `${a} × ${b} = ${a * b}\nStreak: ${fact.streak}/${t}\nCorrect: ${fact.correct} | Missed: ${fact.wrong}`;
+            grid.appendChild(cell);
+          }
+        }
+
+        const weakest = SmartEngine.getWeakestFacts(state, 12);
+        el.progressWeakList.innerHTML = "";
+        if (weakest.length === 0) {
+          const msg = document.createElement("span");
+          msg.className = "subtitle";
+          msg.style.margin = "0";
+          msg.textContent = "No weak facts recorded yet.";
+          el.progressWeakList.appendChild(msg);
+        } else {
+          weakest.forEach((f) => {
+            const chip = document.createElement("span");
+            const isWeak = f.wrong > 0 && f.streak === 0;
+            chip.className = `fact-chip ${isWeak ? "" : "learning"}`;
+            chip.textContent = `${f.a} × ${f.b} • ${f.streak}/${t} (${f.wrong} miss${f.wrong === 1 ? "" : "es"})`;
+            el.progressWeakList.appendChild(chip);
+          });
+        }
+      }
+
+      /* =====================================================================
+         ANIMAL CHOICE PICKER
+         ===================================================================== */
+      function getLockedCritters() {
+        const unlockedSet = new Set(meadow.unlockedIds);
+        return CRITTERS.filter((c) => !unlockedSet.has(c.id));
+      }
+
+      function openAnimalPicker(onPicked) {
+        const locked = getLockedCritters();
+        if (locked.length === 0) {
+          onPicked(null);
+          return;
+        }
+
+        // Shuffle and offer up to 3 choices
+        const shuffled = [...locked].sort(() => Math.random() - 0.5);
+        const choices = shuffled.slice(0, Math.min(3, shuffled.length));
+
+        awaitingPicker = true;
+        el.pickerOptions.innerHTML = "";
+        choices.forEach((critter) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "picker-card";
+          btn.innerHTML = `
+            <span class="picker-emoji">${critter.emoji}</span>
+            <span class="picker-name">${critter.name}</span>
+            <span class="picker-spot">${critter.spot}</span>
+          `;
+          btn.addEventListener("click", () => {
+            el.pickerBackdrop.classList.add("hidden");
+            awaitingPicker = false;
+            meadow.unlockedIds.push(critter.id);
+            meadow.progressTowardNext = 0;
+            saveMeadow(meadow);
+
+            renderBackgroundCritters(critter.id);
+            updatePlayMeadowHUD();
+            showToast(`🎉 ${critter.emoji} ${critter.name} joined your page!`);
+            onPicked(critter);
+          });
+          el.pickerOptions.appendChild(btn);
+        });
+
+        el.pickerBackdrop.classList.remove("hidden");
+        const firstBtn = el.pickerOptions.querySelector("button");
+        if (firstBtn) firstBtn.focus();
+      }
+
+      /* =====================================================================
+         PLAY SESSION
+         ===================================================================== */
+      function updatePlayMeadowHUD() {
+        if (meadow.unlockedIds.length >= CRITTERS.length) {
+          el.playNextFriendPill.textContent = `🌈 All ${CRITTERS.length} Unlocked!`;
+        } else {
+          el.playNextFriendPill.textContent = `🐾 Next: ${meadow.progressTowardNext} / ${meadow.unlockEvery}`;
+        }
+        renderTopbar();
+      }
+
+      function updatePlayHeader() {
+        const s = activeSession;
+        el.playStreak.textContent = `🔥 ${s.streak}`;
+        if (s.phase === "main") {
+          el.playPhaseBadge.textContent = "Meadow Practice";
+          el.playPhaseBadge.classList.remove("retry-mode");
+          el.playCounter.textContent = `${Math.min(s.mainAnswered + 1, s.totalMain)} / ${s.totalMain}`;
+        } else {
+          el.playPhaseBadge.textContent = "Second Try (Retry)";
+          el.playPhaseBadge.classList.add("retry-mode");
+          el.playCounter.textContent = `${s.retryKeys.length} left`;
+        }
+      }
+
+      function startPlay() {
+        state = loadState();
+        activeSession = {
+          totalMain: state.settings.roundLength,
+          mainAnswered: 0,
+          firstTryCorrect: 0,
+          streak: 0,
+          phase: "main",
+          recentKeys: [],
+          inRoundRequeue: [],
+          retryKeys: [],
+          unlockedThisVisit: [],
+          newlyMasteredKeys: new Set(),
+          missedKeys: new Set(),
+          currentFact: null
+        };
+
+        el.touchNumpad.classList.toggle("hidden", !state.settings.showNumpad);
+        renderBackgroundCritters();
+        updatePlayMeadowHUD();
+        showScreen("play");
+        nextQuestion();
+      }
+
+      function nextQuestion() {
+        const s = activeSession;
+        awaitingAck = false;
+
+        if (s.phase === "main" && s.mainAnswered >= s.totalMain) {
+          if (s.retryKeys.length > 0) {
+            s.phase = "retry";
+          } else {
+            finishVisit();
+            return;
+          }
+        }
+
+        if (s.phase === "retry" && s.retryKeys.length === 0) {
+          finishVisit();
+          return;
+        }
+
+        const fact = s.phase === "main"
+          ? SmartEngine.pickNextFact(state, s.recentKeys, s.inRoundRequeue)
+          : state.facts[s.retryKeys[0]];
+
+        s.currentFact = fact;
+        s.recentKeys.push(`${fact.a}x${fact.b}`);
+
+        updatePlayHeader();
+        const t = state.settings.masteryThreshold;
+        const cls = SmartEngine.classify(fact, t);
+        const label =
+          cls === "mastered" ? "Remembered Check" :
+          cls === "weak" ? "Extra Practice" :
+          cls === "learning" ? "Almost There" : "New Fact";
+        el.factProgressTag.textContent = `${label} • ${Math.min(fact.streak, t)} / ${t}`;
+
+        el.eqLeft.textContent = fact.a;
+        el.eqRight.textContent = fact.b;
+
+        el.questionBox.classList.remove("state-good", "state-bad");
+        el.feedbackMsg.textContent = "";
+        el.feedbackHint.textContent = "";
+        el.btnSubmit.classList.remove("hidden");
+        el.btnContinue.classList.add("hidden");
+
+        el.answerInput.disabled = false;
+        el.answerInput.value = "";
+        el.answerInput.focus();
+      }
+
+      function submitAnswer() {
+        if (awaitingAck || awaitingPicker || Date.now() < lockUntil) return;
+        const raw = el.answerInput.value.trim();
+        if (raw === "") {
+          el.answerInput.focus();
+          return;
+        }
+
+        const typed = Number(raw);
+        if (!Number.isFinite(typed)) return;
+
+        const s = activeSession;
+        const fact = s.currentFact;
+        const key = `${fact.a}x${fact.b}`;
+        const expected = fact.a * fact.b;
+        const isCorrect = typed === expected;
+
+        if (s.phase === "main") {
+          s.mainAnswered += 1;
+          if (isCorrect) s.firstTryCorrect += 1;
+        }
+
+        const outcome = SmartEngine.recordAnswer(state, fact, isCorrect);
+        const t = state.settings.masteryThreshold;
+
+        if (isCorrect) {
+          s.streak += 1;
+          el.questionBox.classList.add("state-good");
+
+          if (s.phase === "retry") {
+            s.retryKeys.shift();
+          } else {
+            s.retryKeys = s.retryKeys.filter((k) => k !== key);
+          }
+
+          let readyForPicker = false;
+          if (meadow.unlockedIds.length < CRITTERS.length) {
+            meadow.progressTowardNext += 1;
+            if (meadow.progressTowardNext >= meadow.unlockEvery) {
+              readyForPicker = true;
+            }
+            saveMeadow(meadow);
+          }
+
+          playTone(readyForPicker ? "unlock" : "good");
+          updatePlayMeadowHUD();
+
+          if (outcome.newlyMastered) {
+            s.newlyMasteredKeys.add(key);
+            el.feedbackMsg.textContent = `🌟 ${fact.a} × ${fact.b} = ${expected}! Remembered (${fact.streak}/${t})!`;
+          } else {
+            el.feedbackMsg.textContent = `✅ Correct! (${Math.min(fact.streak, t)}/${t} toward remembered)`;
+          }
+
+          el.feedbackHint.textContent = "";
+          el.answerInput.disabled = true;
+          updatePlayHeader();
+
+          awaitingAck = true;
+          setTimeout(() => {
+            if (activeSession !== s) return;
+            if (readyForPicker) {
+              openAnimalPicker((chosen) => {
+                if (chosen) s.unlockedThisVisit.push(chosen);
+                if (activeSession === s) nextQuestion();
+              });
+            } else {
+              nextQuestion();
+            }
+          }, 550);
+        } else {
+          s.streak = 0;
+          s.missedKeys.add(key);
+          playTone("bad");
+          el.questionBox.classList.add("state-bad");
+
+          if (s.phase === "main") {
+            if (!s.inRoundRequeue.some((q) => q.key === key)) {
+              s.inRoundRequeue.push({ key, dueAtTurn: state.turn + 3 });
+            }
+            if (!s.retryKeys.includes(key)) {
+              s.retryKeys.push(key);
+            }
+          } else {
+            s.retryKeys.shift();
+            s.retryKeys.push(key);
+          }
+
+          el.feedbackMsg.textContent = `${fact.a} × ${fact.b} = ${expected} (you typed ${typed})`;
+          el.feedbackHint.textContent = buildHint(fact.a, fact.b);
+
+          el.answerInput.disabled = true;
+          el.btnSubmit.classList.add("hidden");
+          el.btnContinue.classList.remove("hidden");
+          awaitingAck = true;
+          lockUntil = Date.now() + 300;
+          el.btnContinue.focus();
+          updatePlayHeader();
+        }
+      }
+
+      function acknowledgeCorrection() {
+        if (!awaitingAck || awaitingPicker || Date.now() < lockUntil) return;
+        nextQuestion();
+      }
+
+      function finishVisit() {
+        const s = activeSession;
+        playTone("unlock");
+
+        const acc = s.mainAnswered > 0 ? Math.round((s.firstTryCorrect / s.mainAnswered) * 100) : 100;
+        const sum = SmartEngine.getSummary(state);
+        const t = state.settings.masteryThreshold;
+
+        el.summarySubtitle.textContent =
+          s.unlockedThisVisit.length > 0
+            ? `Your meadow grew! ${s.unlockedThisVisit.map((c) => `${c.emoji} ${c.name}`).join(", ")} joined the background.`
+            : "Great practice! Keep solving to invite more animal friends.";
+
+        el.sumAccuracy.textContent = `${acc}%`;
+        el.sumFriendsUnlocked.textContent = `+${s.unlockedThisVisit.length} 🐾`;
+        el.sumTotalMastered.textContent = `${sum.mastered} / ${sum.total}`;
+
+        el.sumDetailsBody.innerHTML = "";
+        s.unlockedThisVisit.forEach((c) => {
+          const chip = document.createElement("span");
+          chip.className = "fact-chip";
+          chip.style.background = "var(--good-bg)";
+          chip.style.color = "#cbffea";
+          chip.style.borderColor = "rgba(52,211,153,0.5)";
+          chip.textContent = `${c.emoji} ${c.name} Joined!`;
+          el.sumDetailsBody.appendChild(chip);
+        });
+        s.newlyMasteredKeys.forEach((key) => {
+          const f = state.facts[key];
+          const chip = document.createElement("span");
+          chip.className = "fact-chip";
+          chip.style.background = "var(--good-bg)";
+          chip.style.color = "#cbffea";
+          chip.style.borderColor = "rgba(52,211,153,0.5)";
+          chip.textContent = `🌟 ${f.a} × ${f.b} Remembered!`;
+          el.sumDetailsBody.appendChild(chip);
+        });
+        s.missedKeys.forEach((key) => {
+          const f = state.facts[key];
+          const chip = document.createElement("span");
+          chip.className = "fact-chip";
+          chip.textContent = `Needs Practice: ${f.a} × ${f.b} (${f.streak}/${t})`;
+          el.sumDetailsBody.appendChild(chip);
+        });
+
+        if (el.sumDetailsBody.children.length === 0) {
+          const msg = document.createElement("span");
+          msg.className = "subtitle";
+          msg.style.margin = "0";
+          msg.textContent = `Clean visit! ${meadow.unlockEvery - meadow.progressTowardNext} more right answers until you pick your next animal.`;
+          el.sumDetailsBody.appendChild(msg);
+        }
+
+        activeSession = null;
+        showScreen("summary");
+      }
+
+      /* =====================================================================
+         EVENTS
+         ===================================================================== */
+      el.btnSound.addEventListener("click", () => {
+        state.settings.soundOn = !state.settings.soundOn;
+        saveState(state);
+        renderTopbar();
+      });
+
+      el.modeSelector.addEventListener("click", (e) => {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        state.settings.mode = btn.dataset.mode;
+        saveState(state);
+        renderHome();
+      });
+
+      el.lengthSelector.addEventListener("click", (e) => {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        state.settings.roundLength = Number(btn.dataset.length);
+        saveState(state);
+        renderHome();
+      });
+
+      document.getElementById("btn-start-play").addEventListener("click", startPlay);
+      document.getElementById("btn-play-again").addEventListener("click", startPlay);
+
+      document.getElementById("btn-quit-play").addEventListener("click", () => {
+        activeSession = null;
+        el.pickerBackdrop.classList.add("hidden");
+        awaitingPicker = false;
+        renderHome();
+        showScreen("home");
+      });
+
+      el.btnSubmit.addEventListener("click", submitAnswer);
+      el.btnContinue.addEventListener("click", acknowledgeCorrection);
+
+      el.answerInput.addEventListener("input", () => {
+        el.answerInput.value = el.answerInput.value.replace(/[^0-9]/g, "");
+      });
+
+      el.answerInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submitAnswer();
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (screens.play.classList.contains("hidden")) return;
+        if (awaitingPicker) return;
+        if (e.key === "Enter" && awaitingAck && !el.btnContinue.classList.contains("hidden")) {
+          e.preventDefault();
+          acknowledgeCorrection();
+        }
+      });
+
+      el.touchNumpad.addEventListener("click", (e) => {
+        const btn = e.target.closest(".num-btn");
+        if (!btn) return;
+        const key = btn.dataset.key;
+        if (key === "enter") {
+          if (awaitingAck && !el.btnContinue.classList.contains("hidden")) acknowledgeCorrection();
+          else submitAnswer();
+          return;
+        }
+        if (el.answerInput.disabled) return;
+        if (key === "back") el.answerInput.value = el.answerInput.value.slice(0, -1);
+        else if (el.answerInput.value.length < 3) el.answerInput.value += key;
+        el.answerInput.focus();
+      });
+
+      document.getElementById("btn-open-album").addEventListener("click", () => {
+        returnScreen = "home";
+        renderAlbum();
+        showScreen("album");
+      });
+
+      document.getElementById("btn-summary-album").addEventListener("click", () => {
+        returnScreen = "summary";
+        renderAlbum();
+        showScreen("album");
+      });
+
+      document.getElementById("btn-close-album").addEventListener("click", () => {
+        renderHome();
+        showScreen(returnScreen);
+      });
+
+      el.btnOpenProgress.addEventListener("click", () => {
+        returnScreen = screens.summary.classList.contains("hidden") ? "home" : "summary";
+        renderProgress();
+        showScreen("progress");
+      });
+
+      document.getElementById("btn-summary-progress").addEventListener("click", () => {
+        returnScreen = "summary";
+        renderProgress();
+        showScreen("progress");
+      });
+
+      document.getElementById("btn-close-progress").addEventListener("click", () => {
+        renderHome();
+        showScreen(returnScreen);
+      });
+
+      el.settingUnlockEvery.addEventListener("change", () => {
+        meadow.unlockEvery = Number(el.settingUnlockEvery.value);
+        if (meadow.progressTowardNext >= meadow.unlockEvery) {
+          meadow.progressTowardNext = meadow.unlockEvery - 1;
+        }
+        saveMeadow(meadow);
+        renderHome();
+      });
+
+      el.settingThreshold.addEventListener("change", () => {
+        state.settings.masteryThreshold = Number(el.settingThreshold.value);
+        saveState(state);
+        renderProgress();
+        renderHome();
+      });
+
+      el.settingNumpad.addEventListener("change", () => {
+        state.settings.showNumpad = el.settingNumpad.value === "on";
+        saveState(state);
+      });
+
+      document.getElementById("btn-reset-progress").addEventListener("click", () => {
+        if (!confirm("Reset multiplication progress and all meadow animals? This cannot be undone.")) return;
+        const preservedSettings = { ...state.settings };
+        state = createDefaultState();
+        state.settings = preservedSettings;
+        saveState(state);
+
+        meadow = { unlockedIds: [], progressTowardNext: 0, unlockEvery: meadow.unlockEvery };
+        saveMeadow(meadow);
+
+        renderBackgroundCritters();
+        renderProgress();
+        renderHome();
+      });
+
+      renderHome();
+      showScreen("home");
+    })();
+  </script>
+</body>
+</html>
