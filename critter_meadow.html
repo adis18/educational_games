@@ -157,14 +157,46 @@
       font-size: clamp(2.1rem, 4.4vw, 3.3rem);
       line-height: 1;
       user-select: none;
-      cursor: pointer;
+      cursor: grab;
       filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.28));
       animation: gentleBob 3.4s ease-in-out infinite;
       transition: filter 0.15s ease;
+      touch-action: none;
     }
 
     .critter-sprite:hover {
       filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.95));
+    }
+
+    .critter-sprite.dragging {
+      cursor: grabbing;
+      animation: none;
+      filter: drop-shadow(0 0 18px rgba(255,255,255,0.9)) drop-shadow(0 8px 16px rgba(0,0,0,0.5));
+      z-index: 10;
+      transform: translate(-50%, -50%) scale(1.25);
+      transition: none;
+    }
+
+    .drag-hint-badge {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      background: rgba(16, 40, 38, 0.88);
+      color: #a7f3d0;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      white-space: nowrap;
+    }
+    .drag-hint-badge.visible {
+      opacity: 1;
     }
 
     .critter-sprite.just-unlocked {
@@ -783,6 +815,7 @@
   </div>
 
   <div id="page-toast" class="page-toast hidden"></div>
+  <div id="drag-hint" class="drag-hint-badge">🐾 Drag animals to move them!</div>
 
   <main class="app">
     <header class="topbar">
@@ -1013,6 +1046,13 @@
         </div>
         <div class="settings-row">
           <div>
+            <div style="font-weight:700;">Reset animal positions</div>
+            <div class="subtitle" style="margin-top:2px; font-size:0.82rem;">Snap all animals back to their default spots on the meadow.</div>
+          </div>
+          <button id="btn-reset-positions" class="btn-secondary" type="button">Reset Positions</button>
+        </div>
+        <div class="settings-row">
+          <div>
             <div style="font-weight:700;">Reset progress &amp; meadow animals</div>
             <div class="subtitle" style="margin-top:2px; font-size:0.82rem;">Clears multiplication tracking and resets the background animals.</div>
           </div>
@@ -1069,7 +1109,7 @@
       function loadMeadow() {
         try {
           const raw = localStorage.getItem(MEADOW_KEY);
-          if (!raw) return { unlockedIds: [], progressTowardNext: 0, unlockEvery: 3 };
+          if (!raw) return { unlockedIds: [], progressTowardNext: 0, unlockEvery: 3, customPositions: {} };
           const p = JSON.parse(raw);
           const validIds = new Set(CRITTERS.map((c) => c.id));
           let unlockedIds = [];
@@ -1084,10 +1124,11 @@
           return {
             unlockedIds: [...new Set(unlockedIds)],
             progressTowardNext: Math.max(0, Number(p.progressTowardNext) || 0),
-            unlockEvery: [2, 3, 4, 5].includes(Number(p.unlockEvery)) ? Number(p.unlockEvery) : 3
+            unlockEvery: [2, 3, 4, 5].includes(Number(p.unlockEvery)) ? Number(p.unlockEvery) : 3,
+            customPositions: (p.customPositions && typeof p.customPositions === "object") ? p.customPositions : {}
           };
         } catch {
-          return { unlockedIds: [], progressTowardNext: 0, unlockEvery: 3 };
+          return { unlockedIds: [], progressTowardNext: 0, unlockEvery: 3, customPositions: {} };
         }
       }
 
@@ -1217,8 +1258,17 @@
         progressWeakList: document.getElementById("progress-weak-list"),
         settingUnlockEvery: document.getElementById("setting-unlock-every"),
         settingThreshold: document.getElementById("setting-threshold"),
-        settingNumpad: document.getElementById("setting-numpad")
+        settingNumpad: document.getElementById("setting-numpad"),
+        dragHint: document.getElementById("drag-hint")
       };
+
+      let _dragHintShown = false;
+      function showDragHint() {
+        if (_dragHintShown) return;
+        _dragHintShown = true;
+        el.dragHint.classList.add("visible");
+        setTimeout(() => el.dragHint.classList.remove("visible"), 3200);
+      }
 
       function showScreen(name) {
         Object.entries(screens).forEach(([k, node]) => {
@@ -1240,21 +1290,111 @@
       function renderBackgroundCritters(highlightId = null) {
         const layer = el.bgCrittersLayer;
         layer.innerHTML = "";
+        if (!meadow.customPositions) meadow.customPositions = {};
+        if (meadow.unlockedIds.length > 0) showDragHint();
+
         meadow.unlockedIds.forEach((id, idx) => {
           const c = CRITTERS.find((item) => item.id === id);
           if (!c) return;
+
+          // Use saved custom position if available, otherwise default
+          const pos = meadow.customPositions[id] || { x: c.x, y: c.y };
+
           const node = document.createElement("span");
           node.className = "critter-sprite";
-          if (id === highlightId) {
-            node.classList.add("just-unlocked");
-          }
+          if (id === highlightId) node.classList.add("just-unlocked");
           node.textContent = c.emoji;
-          node.style.left = `${c.x}%`;
-          node.style.top = `${c.y}%`;
+          node.style.left = `${pos.x}%`;
+          node.style.top  = `${pos.y}%`;
           node.style.animationDelay = `${(idx % 5) * 0.45}s`;
-          node.title = `${c.name} (${c.spot})`;
+          node.title = `${c.name} (${c.spot}) — drag to move`;
+          node.dataset.critterId = id;
           layer.appendChild(node);
+
+          // ── Mouse drag ──────────────────────────────────────────────
+          node.addEventListener("mousedown", (e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            startDrag(node, id, e.clientX, e.clientY);
+          });
+
+          // ── Touch drag ──────────────────────────────────────────────
+          node.addEventListener("touchstart", (e) => {
+            if (e.touches.length !== 1) return;
+            e.preventDefault();
+            const t = e.touches[0];
+            startDrag(node, id, t.clientX, t.clientY);
+          }, { passive: false });
         });
+      }
+
+      // ── Shared drag logic ────────────────────────────────────────────
+      let _dragNode = null, _dragId = null, _dragMoved = false;
+
+      function startDrag(node, id, startX, startY) {
+        _dragNode = node;
+        _dragId   = id;
+        _dragMoved = false;
+
+        const layer = el.bgCrittersLayer;
+        const rect  = layer.getBoundingClientRect();
+
+        // Position of the critter's centre at drag-start (px)
+        const initLeft = (parseFloat(node.style.left) / 100) * rect.width;
+        const initTop  = (parseFloat(node.style.top)  / 100) * rect.height;
+
+        node.classList.add("dragging");
+
+        function onMove(cx, cy) {
+          _dragMoved = true;
+          const dx = cx - startX;
+          const dy = cy - startY;
+          // Clamp within [2%, 98%] so critters don't vanish off-edge
+          const newX = Math.max(2, Math.min(98, ((initLeft + dx) / rect.width)  * 100));
+          const newY = Math.max(2, Math.min(98, ((initTop  + dy) / rect.height) * 100));
+          node.style.left = `${newX}%`;
+          node.style.top  = `${newY}%`;
+        }
+
+        function endDrag(cx, cy) {
+          if (_dragMoved) {
+            const dx = cx - startX;
+            const dy = cy - startY;
+            const newX = Math.max(2, Math.min(98, ((initLeft + dx) / rect.width)  * 100));
+            const newY = Math.max(2, Math.min(98, ((initTop  + dy) / rect.height) * 100));
+            if (!meadow.customPositions) meadow.customPositions = {};
+            meadow.customPositions[id] = { x: +newX.toFixed(2), y: +newY.toFixed(2) };
+            saveMeadow(meadow);
+          }
+          node.classList.remove("dragging");
+          cleanup();
+        }
+
+        // Mouse listeners on window so drag works outside the element
+        function onMouseMove(e) { onMove(e.clientX, e.clientY); }
+        function onMouseUp(e)   { endDrag(e.clientX, e.clientY); }
+        function onTouchMove(e) {
+          if (e.touches.length !== 1) return;
+          e.preventDefault();
+          onMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+        function onTouchEnd(e) {
+          const t = e.changedTouches[0];
+          endDrag(t.clientX, t.clientY);
+        }
+
+        function cleanup() {
+          window.removeEventListener("mousemove",  onMouseMove);
+          window.removeEventListener("mouseup",    onMouseUp);
+          window.removeEventListener("touchmove",  onTouchMove);
+          window.removeEventListener("touchend",   onTouchEnd);
+          _dragNode = null; _dragId = null;
+        }
+
+        window.addEventListener("mousemove",  onMouseMove);
+        window.addEventListener("mouseup",    onMouseUp);
+        window.addEventListener("touchmove",  onTouchMove, { passive: false });
+        window.addEventListener("touchend",   onTouchEnd);
       }
 
       function renderTopbar() {
@@ -1802,6 +1942,14 @@
         saveState(state);
       });
 
+      document.getElementById("btn-reset-positions").addEventListener("click", () => {
+        meadow.customPositions = {};
+        saveMeadow(meadow);
+        _dragHintShown = false;
+        renderBackgroundCritters();
+        showToast("🐾 Animal positions reset to default!");
+      });
+
       document.getElementById("btn-reset-progress").addEventListener("click", () => {
         if (!confirm("Reset multiplication progress and all meadow animals? This cannot be undone.")) return;
         const preservedSettings = { ...state.settings };
@@ -1809,7 +1957,7 @@
         state.settings = preservedSettings;
         saveState(state);
 
-        meadow = { unlockedIds: [], progressTowardNext: 0, unlockEvery: meadow.unlockEvery };
+        meadow = { unlockedIds: [], progressTowardNext: 0, unlockEvery: meadow.unlockEvery, customPositions: {} };
         saveMeadow(meadow);
 
         renderBackgroundCritters();
